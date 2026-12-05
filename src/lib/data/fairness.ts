@@ -96,64 +96,7 @@ export async function findDistrictByPoint(
   };
 }
 
-export type Verdict = "guenstig" | "marktueblich" | "ueber_markt" | "weit_ueber_markt";
-
-export interface FairnessAssessment {
-  pricePerSqm: number;
-  comparisonMedian: number;
-  deviationPct: number;          // ((price - median) / median) * 100
-  monthlyOverpay: number;        // (price - median) * sqm, may be negative
-  yearlyOverpay: number;
-  verdict: Verdict;
-  verdictLabel: string;
-  verdictDescription: string;
-}
-
-export function assessFairness(
-  monthlyRentEur: number,
-  sizeSqm: number,
-  comparisonMedianEurPerSqm: number,
-): FairnessAssessment {
-  const pricePerSqm = monthlyRentEur / sizeSqm;
-  const deviationPct =
-    ((pricePerSqm - comparisonMedianEurPerSqm) / comparisonMedianEurPerSqm) * 100;
-  const monthlyOverpay = (pricePerSqm - comparisonMedianEurPerSqm) * sizeSqm;
-  const yearlyOverpay = monthlyOverpay * 12;
-
-  let verdict: Verdict;
-  let verdictLabel: string;
-  let verdictDescription: string;
-
-  if (deviationPct < -5) {
-    verdict = "guenstig";
-    verdictLabel = "Günstig";
-    verdictDescription =
-      "Deine Miete liegt deutlich unter dem Bezirks-Median. Glück gehabt — oder du hast gut verhandelt.";
-  } else if (deviationPct <= 5) {
-    verdict = "marktueblich";
-    verdictLabel = "Marktüblich";
-    verdictDescription =
-      "Deine Miete liegt im üblichen Rahmen für deinen Bezirk. Der Markt-Median selbst kann allerdings hoch sein.";
-  } else if (deviationPct <= 15) {
-    verdict = "ueber_markt";
-    verdictLabel = "Über dem Markt";
-    verdictDescription =
-      "Deine Miete liegt über dem Bezirks-Median. Eine genaue Mietspiegel-Prüfung kann sich lohnen.";
-  } else {
-    verdict = "weit_ueber_markt";
-    verdictLabel = "Deutlich über dem Markt";
-    verdictDescription =
-      "Deine Miete liegt klar über dem Bezirks-Median. Mietpreisbremse-Prüfung dringend empfohlen.";
-  }
-
-  return {
-    pricePerSqm,
-    comparisonMedian: comparisonMedianEurPerSqm,
-    deviationPct,
-    monthlyOverpay,
-    yearlyOverpay,
-    verdict,
-    verdictLabel,
-    verdictDescription,
-  };
-}
+// Pure scoring lives in lib/assess.ts so it can be unit-tested without a
+// database; re-exported here for existing imports.
+export { assessFairness } from "@/lib/assess";
+export type { FairnessAssessment, Verdict } from "@/lib/assess";

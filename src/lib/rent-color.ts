@@ -2,24 +2,32 @@
  * Shared choropleth scale for rent medians.
  *
  * The interactive map (MapLibre) consumes RENT_STOPS directly inside a
- * paint expression; the server-rendered landing heatmap has no MapLibre,
- * so it needs the same interpolation in plain TypeScript. Keeping both in
- * one module is what guarantees the two maps can't drift apart visually.
+ * paint expression; the server-rendered SVG maps have no MapLibre, so they
+ * need the same interpolation in plain TypeScript. Keeping both in one
+ * module is what guarantees the maps can't drift apart visually.
  *
- * Sequential YlOrRd-style ramp: yellow (cheap) -> dark red (expensive).
- * Stops cover the 2025 Berlin range (11.56 - 20.00 €/m² Nettokaltmiete).
+ * Sequential cream -> amber -> crimson ramp. The domain deliberately spans
+ * the whole IBB series (2012: 5.17 €/m² … 2025: 20.00 €/m²) rather than just
+ * the latest year: with one fixed scale, the timeline animation is honest —
+ * a district only gets darker because its rent actually rose, never because
+ * the scale was re-fitted to a new year.
  */
 export const RENT_STOPS: Array<[number, string]> = [
-  [11, "#fff7bc"],
-  [13, "#fee391"],
-  [15, "#fec44f"],
-  [17, "#fb923c"],
-  [19, "#dc2626"],
-  [21, "#7f1d1d"],
+  [6, "#fdf1cf"],
+  [9, "#fbd38a"],
+  [12, "#f5a54a"],
+  [15, "#e5672d"],
+  [18, "#c13a28"],
+  [21, "#6f1a2c"],
 ];
 
 /** Fill for districts without any rent observation yet. */
 export const RENT_NO_DATA_COLOR = "#cbd5e1";
+
+export const RENT_DOMAIN = {
+  min: RENT_STOPS[0][0],
+  max: RENT_STOPS[RENT_STOPS.length - 1][0],
+} as const;
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -62,12 +70,16 @@ export function rentToColor(value: number | null | undefined): string {
   return last[1];
 }
 
+/** Position of a value on the ramp, 0–1, clamped. */
+export function rentPosition(value: number): number {
+  return Math.min(1, Math.max(0, (value - RENT_DOMAIN.min) / (RENT_DOMAIN.max - RENT_DOMAIN.min)));
+}
+
 /** CSS gradient string for legends, derived from the same stops. */
-export function rentGradientCss(): string {
-  const min = RENT_STOPS[0][0];
-  const max = RENT_STOPS[RENT_STOPS.length - 1][0];
+export function rentGradientCss(direction = "to right"): string {
   const parts = RENT_STOPS.map(
-    ([value, color]) => `${color} ${Math.round(((value - min) / (max - min)) * 100)}%`,
+    ([value, color]) =>
+      `${color} ${Math.round(((value - RENT_DOMAIN.min) / (RENT_DOMAIN.max - RENT_DOMAIN.min)) * 100)}%`,
   );
-  return `linear-gradient(to right, ${parts.join(", ")})`;
+  return `linear-gradient(${direction}, ${parts.join(", ")})`;
 }

@@ -12,7 +12,10 @@
     "ingest:berlin-ibb": "tsx --env-file=.env.local scripts/ingest/berlin-ibb.ts",
     "ingest:berlin-wohnlagen": "tsx --env-file=.env.local scripts/ingest/berlin-wohnlagen.ts",
     "ingest:berlin-mietspiegel-2024": "tsx --env-file=.env.local scripts/ingest/berlin-mietspiegel-2024.ts",
-    "ingest:all": "npm run ingest:berlin-districts && npm run ingest:berlin-ortsteile && npm run ingest:berlin-wohnlagen && npm run ingest:berlin-ibb && npm run ingest:berlin-mietspiegel-2024"
+    "ingest:all": "npm run ingest:berlin-districts && npm run ingest:berlin-ortsteile && npm run ingest:berlin-wohnlagen && npm run ingest:berlin-ibb && npm run ingest:berlin-mietspiegel-2024",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",
@@ -22,6 +25,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.14.0",
     "maplibre-gl": "^5.24.0",
+    "motion": "^15.0.1",
     "next": "16.2.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -43,6 +47,7 @@
     "exceljs": "^4.4.0",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }
