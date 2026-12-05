@@ -4,12 +4,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Design language
+ * ---------------
+ * Editorial data journalism rather than SaaS template: warm "paper" and deep
+ * "ink" as the neutral pair, a serif display face for headlines, mono for
+ * figures. The only saturated colour in the UI is `ember`, taken from the
+ * upper end of the rent ramp — so the brand colour and the data colour are
+ * the same thing, and the map is always the loudest element on the page.
+ */
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +50,11 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-ember: var(--ember);
+  --color-ember-foreground: var(--ember-foreground);
+  --color-ember-soft: var(--ember-soft);
+  --color-positive: var(--positive);
+  --color-caution: var(--caution);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -46,85 +62,266 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --animate-flow: flow 1.6s linear infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-expo) infinite;
+
+  @keyframes flow {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    100% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+  }
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* Paper */
+  --background: oklch(0.982 0.006 85);
+  --foreground: oklch(0.2 0.018 262);
+  --card: oklch(0.997 0.002 85);
+  --card-foreground: oklch(0.2 0.018 262);
+  --popover: oklch(0.997 0.002 85);
+  --popover-foreground: oklch(0.2 0.018 262);
+  --primary: oklch(0.2 0.018 262);
+  --primary-foreground: oklch(0.982 0.006 85);
+  --secondary: oklch(0.95 0.008 85);
+  --secondary-foreground: oklch(0.24 0.018 262);
+  --muted: oklch(0.948 0.008 85);
+  --muted-foreground: oklch(0.48 0.016 262);
+  --accent: oklch(0.94 0.01 85);
+  --accent-foreground: oklch(0.2 0.018 262);
+  --destructive: oklch(0.56 0.2 27);
+  --border: oklch(0.89 0.01 85);
+  --input: oklch(0.87 0.01 85);
+  --ring: oklch(0.64 0.19 40);
+  --ember: oklch(0.62 0.2 37);
+  --ember-foreground: oklch(0.99 0.005 85);
+  --ember-soft: oklch(0.62 0.2 37 / 12%);
+  --positive: oklch(0.56 0.13 160);
+  --caution: oklch(0.68 0.16 70);
+  --chart-1: oklch(0.62 0.2 37);
+  --chart-2: oklch(0.56 0.13 160);
+  --chart-3: oklch(0.55 0.12 250);
+  --chart-4: oklch(0.68 0.16 70);
+  --chart-5: oklch(0.45 0.02 262);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.97 0.006 85);
+  --sidebar-foreground: oklch(0.2 0.018 262);
+  --sidebar-primary: oklch(0.2 0.018 262);
+  --sidebar-primary-foreground: oklch(0.982 0.006 85);
+  --sidebar-accent: oklch(0.94 0.01 85);
+  --sidebar-accent-foreground: oklch(0.2 0.018 262);
+  --sidebar-border: oklch(0.89 0.01 85);
+  --sidebar-ring: oklch(0.64 0.19 40);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* Ink */
+  --background: oklch(0.155 0.014 262);
+  --foreground: oklch(0.955 0.006 85);
+  --card: oklch(0.19 0.016 262);
+  --card-foreground: oklch(0.955 0.006 85);
+  --popover: oklch(0.2 0.016 262);
+  --popover-foreground: oklch(0.955 0.006 85);
+  --primary: oklch(0.955 0.006 85);
+  --primary-foreground: oklch(0.17 0.014 262);
+  --secondary: oklch(0.24 0.016 262);
+  --secondary-foreground: oklch(0.955 0.006 85);
+  --muted: oklch(0.225 0.016 262);
+  --muted-foreground: oklch(0.7 0.014 262);
+  --accent: oklch(0.25 0.018 262);
+  --accent-foreground: oklch(0.955 0.006 85);
+  --destructive: oklch(0.68 0.19 25);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.72 0.17 45);
+  --ember: oklch(0.72 0.17 45);
+  --ember-foreground: oklch(0.17 0.014 262);
+  --ember-soft: oklch(0.72 0.17 45 / 14%);
+  --positive: oklch(0.74 0.14 162);
+  --caution: oklch(0.8 0.15 78);
+  --chart-1: oklch(0.72 0.17 45);
+  --chart-2: oklch(0.74 0.14 162);
+  --chart-3: oklch(0.7 0.12 250);
+  --chart-4: oklch(0.8 0.15 78);
+  --chart-5: oklch(0.7 0.014 262);
+  --sidebar: oklch(0.19 0.016 262);
+  --sidebar-foreground: oklch(0.955 0.006 85);
+  --sidebar-primary: oklch(0.72 0.17 45);
+  --sidebar-primary-foreground: oklch(0.17 0.014 262);
+  --sidebar-accent: oklch(0.25 0.018 262);
+  --sidebar-accent-foreground: oklch(0.955 0.006 85);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.72 0.17 45);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--ember);
+    color: var(--ember-foreground);
+  }
+  /* Smooth light/dark switch without animating every hover transition. */
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition:
+      background-color 350ms ease,
+      border-color 350ms ease,
+      color 350ms ease,
+      fill 350ms ease !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  /* Headline face. Instrument Serif is display-only: big sizes, tight leading. */
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 0.98;
+  }
+
+  /* Small uppercase label above a heading. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* The rent ramp as text fill — used for the one emphasised word per page. */
+  .text-ember-gradient {
+    background: linear-gradient(100deg, #f6a94b 0%, #e8692e 45%, #c93a26 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Hairline dot grid used behind hero visuals. */
+  .bg-dot-grid {
+    background-image: radial-gradient(
+      color-mix(in oklch, var(--foreground) 14%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 22px 22px;
+  }
+
+  /* Frosted surface for overlays on the map and the sticky header. */
+  .glass {
+    background: color-mix(in oklch, var(--background) 78%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  }
+
+  /* Denser variant for panels floating over busy map labels. */
+  .glass-strong {
+    background: color-mix(in oklch, var(--background) 93%, transparent);
+    backdrop-filter: saturate(1.4) blur(18px);
+    -webkit-backdrop-filter: saturate(1.4) blur(18px);
+  }
+
+  /* Card with a soft lift used for interactive tiles. */
+  .surface {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-2xl);
+    box-shadow:
+      0 1px 0 color-mix(in oklch, var(--foreground) 4%, transparent),
+      0 12px 32px -18px color-mix(in oklch, var(--foreground) 22%, transparent);
+  }
+
+  /* Native range input styled as the timeline scrubber. */
+  .range-ember {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range-ember::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--ember) 0%,
+      var(--ember) var(--progress, 0%),
+      var(--border) var(--progress, 0%)
+    );
+  }
+  .range-ember::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border);
+  }
+  .range-ember::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--ember);
+  }
+  .range-ember::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    margin-top: -6px;
+    height: 16px;
+    width: 16px;
+    border-radius: 999px;
+    background: var(--background);
+    border: 2px solid var(--ember);
+    box-shadow: 0 2px 8px -2px color-mix(in oklch, var(--ember) 60%, transparent);
+    transition: transform 150ms ease;
+  }
+  .range-ember::-moz-range-thumb {
+    height: 14px;
+    width: 14px;
+    border-radius: 999px;
+    background: var(--background);
+    border: 2px solid var(--ember);
+  }
+  .range-ember:active::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+  .range-ember:focus-visible {
+    outline: none;
+  }
+  .range-ember:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--ember-soft);
   }
 }

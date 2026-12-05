@@ -37,10 +37,22 @@ export function useIsDarkTheme(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-/** Flips the theme and remembers the choice. */
+/**
+ * Flips the theme and remembers the choice.
+ *
+ * Colours cross-fade for the duration of the switch only: a permanent
+ * `transition: background-color` on everything would also slow down every
+ * hover state, so the class is added for the switch and removed after.
+ */
 export function toggleTheme(): void {
-  const next = !document.documentElement.classList.contains("dark");
-  document.documentElement.classList.toggle("dark", next);
+  const root = document.documentElement;
+  const next = !root.classList.contains("dark");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce) {
+    root.classList.add("theme-transition");
+    window.setTimeout(() => root.classList.remove("theme-transition"), 400);
+  }
+  root.classList.toggle("dark", next);
   try {
     localStorage.setItem("theme", next ? "dark" : "light");
   } catch {

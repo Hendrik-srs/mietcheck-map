@@ -190,7 +190,6 @@ async function main() {
 
   let pageFc: WfsFeatureCollection = first;
   let startIndex = 0;
-  // eslint-disable-next-line no-constant-condition
   while (true) {
     pages += 1;
     const rows: BatchRow[] = [];

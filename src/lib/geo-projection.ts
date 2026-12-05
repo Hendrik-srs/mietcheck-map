@@ -198,17 +198,3 @@ export function largestRingCenter(geometry: Geometry): [number, number] | null {
   }
   return [(minLon + maxLon) / 2, (minLat + maxLat) / 2];
 }
-
-/** Projected bounding box of a set of geometries, in viewBox units. */
-export function svgBoundsOf(frame: Frame, geometries: Geometry[]) {
-  const b = boundsOf(geometries);
-  const [minX, minY] = [
-    (b.minX - frame.bounds.minX) * frame.scale,
-    (b.minY - frame.bounds.minY) * frame.scale,
-  ];
-  const [maxX, maxY] = [
-    (b.maxX - frame.bounds.minX) * frame.scale,
-    (b.maxY - frame.bounds.minY) * frame.scale,
-  ];
-  return { minX, minY, maxX, maxY, width: maxX - minX, height: maxY - minY };
-}

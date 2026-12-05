@@ -25,9 +25,12 @@ const TYPE_AHEAD_MIN = 3;
 
 export function AddressInput({
   defaultValue,
+  defaultPicked = null,
   invalid,
 }: {
   defaultValue: string;
+  /** Coordinates for a prefilled address (the demo), so it skips geocoding. */
+  defaultPicked?: { lat: number; lon: number } | null;
   invalid?: boolean;
 }) {
   const [value, setValue] = useState(defaultValue);
@@ -36,18 +39,19 @@ export function AddressInput({
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   /** Coordinates of the picked suggestion, submitted as hidden fields. */
-  const [picked, setPicked] = useState<{ lat: number; lon: number } | null>(null);
+  const [picked, setPicked] = useState<{ lat: number; lon: number } | null>(defaultPicked);
 
   const listId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
-  /** Set right after a pick so the effect doesn't immediately re-query. */
-  const skipNextQuery = useRef(false);
+  /**
+   * Text of the last picked address. The effect skips querying while the
+   * field still shows exactly that text — idempotent, unlike a one-shot
+   * "skip next" flag, which StrictMode's double effect run would consume.
+   */
+  const pickedLabel = useRef<string | null>(defaultPicked ? defaultValue : null);
 
   useEffect(() => {
-    if (skipNextQuery.current) {
-      skipNextQuery.current = false;
-      return;
-    }
+    if (value === pickedLabel.current) return;
     const query = value.trim();
     // Nothing to fetch yet. Stale suggestions stay in state but are filtered
     // out at render time — clearing them here would mean a setState in the
@@ -105,7 +109,7 @@ export function AddressInput({
       return;
     }
 
-    skipNextQuery.current = true;
+    pickedLabel.current = suggestion.label;
     setValue(suggestion.label);
     setPicked(
       suggestion.lat != null && suggestion.lon != null
@@ -170,7 +174,13 @@ export function AddressInput({
             if (suggestions.length > 0) setOpen(true);
           }}
           aria-invalid={invalid || undefined}
-          className="pr-9"
+          className="h-11 rounded-xl pr-9 pl-10 text-[15px]"
+        />
+        <MapPin
+          className={`pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 transition-colors ${
+            picked ? "text-ember" : "text-muted-foreground"
+          }`}
+          aria-hidden
         />
         {loading && longEnough && (
           <Loader2
@@ -193,7 +203,7 @@ export function AddressInput({
           id={listId}
           role="listbox"
           aria-label="Adressvorschläge"
-          className="absolute top-[calc(100%+0.35rem)] right-0 left-0 z-20 overflow-hidden rounded-lg border border-border bg-popover shadow-lg"
+          className="absolute top-[calc(100%+0.4rem)] right-0 left-0 z-20 overflow-hidden rounded-xl border border-border bg-popover p-1 shadow-xl animate-in fade-in slide-in-from-top-1 duration-150"
         >
           {suggestions.map((suggestion, index) => (
             <li
@@ -208,7 +218,7 @@ export function AddressInput({
                 choose(suggestion);
               }}
               onMouseEnter={() => setActiveIndex(index)}
-              className={`flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm transition-colors ${
+              className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                 index === activeIndex ? "bg-accent" : ""
               }`}
             >

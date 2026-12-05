@@ -1,5 +1,7 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+
+import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,20 +14,41 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+/** Display face for headlines only — one weight, both styles. */
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mietcheck-map.vercel.app";
+
 export const metadata: Metadata = {
-  title: "MietCheck Map — Mietspiegel & Fairness-Check für Berlin",
+  title: {
+    default: "MietCheck Map — Ist deine Berliner Miete fair?",
+    template: "%s · MietCheck Map",
+  },
   description:
-    "Die transparente Mietkarte für Deutschland: rechtsverbindliche Vergleichsmieten, Fairness-Check und Trends — basierend auf offiziellen Quellen.",
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://mietcheck-map.vercel.app",
-  ),
+    "Interaktive Mietkarte und Fairness-Check für Berlin: Mietspiegel 2024, Angebotsmieten 2012–2025 und adressgenaue Wohnlagen — ausschließlich aus offiziellen Quellen.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: "MietCheck Map",
   openGraph: {
     title: "MietCheck Map",
     description:
-      "Transparente Mietpreis-Karte mit Fairness-Check — rein offizielle Datenquellen.",
+      "Berlins Angebotsmieten haben sich seit 2012 mehr als verdoppelt. Prüfe deine Miete gegen Mietspiegel und Markt — nur offizielle Quellen.",
     locale: "de_DE",
     type: "website",
+    siteName: "MietCheck Map",
   },
+  twitter: { card: "summary_large_image" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf8f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#121520" },
+  ],
 };
 
 /**
@@ -46,14 +69,20 @@ export default function RootLayout({
   return (
     <html
       lang="de"
-      className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen bg-background text-foreground font-sans">
-        {children}
+      <body className="min-h-screen bg-background font-sans text-foreground">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:text-sm focus:text-background"
+        >
+          Zum Inhalt springen
+        </a>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

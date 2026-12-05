@@ -2,23 +2,34 @@ import Link from "next/link";
 import type { FeatureCollection, Geometry } from "geojson";
 import {
   ArrowRight,
-  Code2,
+  ArrowUpRight,
+  Check,
   Database,
-  Map,
+  Map as MapIcon,
   RefreshCw,
   Scale,
   ShieldCheck,
 } from "lucide-react";
 
-import { GermanyPreview } from "@/components/map/germany-preview";
+import { TrendFacts } from "@/components/charts/mini-charts";
+import { RankingBars } from "@/components/charts/ranking-bars";
+import { RentLinesChart } from "@/components/charts/rent-lines-chart";
+import { BerlinTimelapse } from "@/components/landing/berlin-timelapse";
+import { GermanyLocator } from "@/components/landing/germany-locator";
+import { Pipeline } from "@/components/landing/pipeline";
+import { YardstickChart } from "@/components/landing/yardstick-chart";
+import { CountUp } from "@/components/motion/count-up";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import germanyStates from "@/lib/data/germany-states.json";
-import { getAllDataSources } from "@/lib/data/sources";
+import { getMietspiegelExample } from "@/lib/data/mietspiegel-example";
 import { getDistrictsOverview, getLandingStats } from "@/lib/data/overview";
-import { rentGradientCss, RENT_STOPS } from "@/lib/rent-color";
-import { BERLIN_BEZIRKE } from "@/lib/slugs";
+import { getAllDataSources } from "@/lib/data/sources";
+import { getRentTimeline } from "@/lib/data/timeline";
+import { rentToColor } from "@/lib/rent-color";
+import { buildDistrictShapes, buildGermanyLocator } from "@/lib/svg-shapes";
+import { changePct, rankDistricts } from "@/lib/timeline";
 
 /**
  * Prerender the landing page and refresh it hourly. The underlying data
@@ -28,315 +39,519 @@ import { BERLIN_BEZIRKE } from "@/lib/slugs";
 export const revalidate = 3600;
 
 const NUM = new Intl.NumberFormat("de-DE");
-
-const features = [
-  {
-    icon: Scale,
-    href: "/check",
-    title: "Fairness-Check",
-    description:
-      "Adresse, Wohnfläche und Kaltmiete eintragen. Vergleich gegen Marktmedian und amtlichen Mietspiegel — inklusive Mietpreisbremsen-Hinweis.",
-    cta: "Miete prüfen",
-  },
-  {
-    icon: Map,
-    href: "/karte",
-    title: "Interaktive Karte",
-    description:
-      "Heatmap aller Bezirke mit Detail-Ansicht, Mietentwicklung seit 2012 und Quellenangabe pro Wert.",
-    cta: "Karte öffnen",
-  },
-  {
-    icon: ShieldCheck,
-    href: "/quellen",
-    title: "Belegbare Herkunft",
-    description:
-      "Jeder Wert verlinkt auf seine Originalveröffentlichung mit Lizenz und Bezugsdatum. Nichts geschätzt, nichts gescrapet.",
-    cta: "Quellen ansehen",
-  },
-];
+const EUR2 = new Intl.NumberFormat("de-DE", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 export default async function Home() {
-  const [districts, stats, sources] = await Promise.all([
+  const [overview, stats, sources, timeline, example] = await Promise.all([
     getDistrictsOverview("berlin"),
     getLandingStats(),
     getAllDataSources(),
+    getRentTimeline("berlin"),
+    getMietspiegelExample(),
   ]);
 
-  const years =
-    stats.yearFrom && stats.yearTo ? stats.yearTo - stats.yearFrom + 1 : null;
+  const shapes = buildDistrictShapes(overview, 600);
+  const locator = buildGermanyLocator(
+    germanyStates as FeatureCollection<Geometry, { id: string; name: string }>,
+    160,
+  );
 
-  const keyFigures = [
-    {
-      value: NUM.format(stats.wohnlagenAddresses),
-      label: "Adressen mit amtlicher Wohnlage",
-    },
-    {
-      value: `${stats.bezirke} + ${stats.ortsteile}`,
-      label: "Bezirke und Ortsteile als Geometrie",
-    },
-    {
-      value: years ? `${years} Jahre` : "—",
-      label: stats.yearFrom ? `Miethistorie seit ${stats.yearFrom}` : "Miethistorie",
-    },
-    {
-      value: `${stats.sources} / 0`,
-      label: "offizielle Quellen / gescrapte Werte",
-    },
-  ];
+  const { years, cityMean } = timeline;
+  const first = years[0];
+  const last = years[years.length - 1];
+  const totalChange = changePct(cityMean[first], cityMean[last]) ?? 0;
+  const factor = cityMean[last] / cityMean[first];
+  const ranking = rankDistricts(timeline, last);
+  const top = ranking[0];
+  const bottom = ranking[ranking.length - 1];
+  const fastest = [...ranking].sort((a, b) => (b.change ?? 0) - (a.change ?? 0))[0];
+  const series = Object.fromEntries(timeline.districts.map((d) => [d.id, d.values]));
+  const baseline = Object.fromEntries(timeline.districts.map((d) => [d.id, d.values[first]]));
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader width="6xl" />
+      <SiteHeader />
 
-      {/* Hero — copy on the left, the product itself on the right. */}
-      <section className="mx-auto w-full max-w-6xl px-6 pt-12 pb-16 sm:pt-16">
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16">
-          <div>
-            <Badge variant="outline" className="mb-6">
-              Berlin · weitere Städte folgen
-            </Badge>
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-              Wohnst du <span className="text-primary">fair</span>?
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-pretty text-muted-foreground">
-              Prüfe deine Miete gegen den amtlichen Mietspiegel und den
-              Marktdurchschnitt deines Bezirks — mit Hinweis auf mögliche
-              Mietpreisbremsen-Verstöße. Ausschließlich aus offiziellen Quellen,
-              jeder Wert belegt.
-            </p>
-            {/* One call to action. The map next to it is its own entry
-                point — a "Karte ansehen" button beside a clickable map only
-                splits the same decision in two. */}
-            <div className="mt-8">
-              <Link
-                href="/check"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                <Scale className="size-4" />
-                Miete prüfen
-              </Link>
-            </div>
-          </div>
+      <main id="main">
+        {/* ── Hero ─────────────────────────────────────────────────────── */}
+        <section className="relative overflow-hidden">
+          <div
+            className="bg-dot-grid pointer-events-none absolute inset-0 opacity-70 [mask-image:radial-gradient(ellipse_70%_60%_at_70%_40%,black,transparent)]"
+            aria-hidden
+          />
+          <div
+            className="pointer-events-none absolute -top-48 right-[-15%] size-[720px] rounded-full bg-ember/20 blur-[140px] dark:bg-ember/15"
+            aria-hidden
+          />
 
-          <div className="rounded-2xl border border-border/60 bg-card p-4 sm:p-6">
-            <div className="mb-3 flex items-baseline justify-between gap-3">
-              <p className="text-sm font-medium">Wo es Daten gibt</p>
-              <p className="text-xs text-muted-foreground">
-                Stand {stats.yearTo ?? "2025"}
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14 lg:pt-20 lg:pb-28">
+            <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000 ease-out fill-mode-both">
+              <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium backdrop-blur">
+                <span className="relative inline-flex size-2">
+                  <span className="absolute inset-0 animate-pulse-ring rounded-full bg-ember motion-reduce:animate-none" />
+                  <span className="relative inline-flex size-2 rounded-full bg-ember" />
+                </span>
+                Berlin · Daten {first}–{last} · amtlich belegt
               </p>
-            </div>
-            <GermanyPreview
-              states={germanyStates as FeatureCollection<Geometry, { id: string; name: string }>}
-              districts={districts}
-            />
-            <div className="mt-4 flex items-center justify-between gap-4">
-              <p className="text-xs text-muted-foreground">
-                Median-Angebotsmiete, € / m² nettokalt
+
+              <h1 className="font-display mt-6 text-[3.4rem] text-balance sm:text-7xl lg:text-[5.4rem]">
+                Ist deine Miete <em className="text-ember-gradient pr-1">fair</em>?
+              </h1>
+
+              <p className="mt-6 max-w-xl text-lg text-pretty text-muted-foreground">
+                Seit {first} sind Berlins Angebotsmieten um{" "}
+                <strong className="font-semibold text-foreground">
+                  {Math.round(totalChange)} %
+                </strong>{" "}
+                gestiegen. MietCheck vergleicht deine Miete mit dem amtlichen
+                Mietspiegel und dem Markt in deinem Bezirk — adressgenau, in
+                30 Sekunden, ausschließlich aus offiziellen Quellen.
               </p>
-              <div className="w-28 shrink-0">
-                <div
-                  className="h-1.5 w-full rounded-full"
-                  style={{ background: rentGradientCss() }}
-                  aria-hidden
-                />
-                <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-                  <span>{NUM.format(RENT_STOPS[0][0])} €</span>
-                  <span>{NUM.format(RENT_STOPS[RENT_STOPS.length - 1][0])} €</span>
-                </div>
+
+              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link
+                  href="/check"
+                  className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-foreground px-7 text-[15px] font-medium text-background shadow-[0_10px_30px_-10px] shadow-foreground/40 transition-all hover:gap-3.5 hover:shadow-foreground/50"
+                >
+                  <Scale className="size-4" />
+                  Miete prüfen
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                </Link>
+                <Link
+                  href="/karte"
+                  className="group inline-flex items-center gap-1.5 text-[15px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Karte erkunden
+                  <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </Link>
               </div>
+
+              <ul className="mt-10 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                {["Ohne Anmeldung", "Adresse wird nicht gespeichert", "Jeder Wert mit Quelle"].map(
+                  (item) => (
+                    <li key={item} className="inline-flex items-center gap-1.5">
+                      <Check className="size-4 text-positive" />
+                      {item}
+                    </li>
+                  ),
+                )}
+              </ul>
+            </div>
+
+            <div className="animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-1000 ease-out fill-mode-both [animation-delay:150ms]">
+              <BerlinTimelapse
+                width={shapes.width}
+                height={shapes.height}
+                shapes={shapes.shapes}
+                series={series}
+                years={years}
+                cityMean={cityMean}
+                inset={<GermanyLocator locator={locator} />}
+              />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Key figures — every number is a live count from the database. */}
-      <section className="border-y border-border/60 bg-muted/20">
-        <div className="mx-auto w-full max-w-6xl px-6 py-12">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
-            {keyFigures.map(({ value, label }) => (
-              <div key={label}>
-                <dt className="text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+        {/* ── Key figures ──────────────────────────────────────────────── */}
+        <section className="border-y border-border/70 bg-card/60">
+          <Stagger as="dl" className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-4">
+            {[
+              {
+                value: <CountUp value={stats.wohnlagenAddresses} />,
+                label: "Adressen mit amtlicher Wohnlage",
+              },
+              {
+                value: <CountUp value={stats.bezirke + stats.ortsteile} />,
+                label: `Geometrien: ${stats.bezirke} Bezirke, ${stats.ortsteile} Ortsteile`,
+              },
+              {
+                value: (
+                  <>
+                    <CountUp value={years.length} /> Jahre
+                  </>
+                ),
+                label: `Mietentwicklung ${first}–${last}`,
+              },
+              {
+                value: (
+                  <>
+                    <CountUp value={stats.sources} />
+                    <span className="text-muted-foreground"> / 0</span>
+                  </>
+                ),
+                label: "offizielle Quellen / gescrapte Werte",
+              },
+            ].map(({ value, label }) => (
+              <StaggerItem key={label}>
+                <dt className="font-mono text-3xl font-medium tracking-tight tabular-nums sm:text-4xl">
                   {value}
                 </dt>
-                <dd className="mt-1.5 text-sm text-muted-foreground">{label}</dd>
-              </div>
+                <dd className="mt-2 text-sm text-muted-foreground">{label}</dd>
+              </StaggerItem>
             ))}
-          </dl>
-        </div>
-      </section>
+          </Stagger>
+        </section>
 
-      {/* What you can do here */}
-      <section className="mx-auto w-full max-w-6xl px-6 py-16">
-        <div className="grid gap-5 sm:grid-cols-3">
-          {features.map(({ icon: Icon, title, description, href, cta }) => (
-            <Link key={title} href={href} className="group">
-              <Card className="h-full transition-colors group-hover:border-primary/40">
-                <CardHeader>
-                  <Icon className="mb-2 size-6 text-primary" />
-                  <CardTitle>{title}</CardTitle>
-                  <CardDescription>{description}</CardDescription>
-                  <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-                    {cta}
-                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                </CardHeader>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      </section>
+        {/* ── 01 Story ─────────────────────────────────────────────────── */}
+        <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+          <Reveal className="max-w-3xl">
+            <p className="eyebrow">01 — Die Entwicklung</p>
+            <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
+              {factor >= 2 ? "Mehr als doppelt" : `${factor.toLocaleString("de-DE", { maximumFractionDigits: 1 })}-mal`}{" "}
+              so teuer wie {first}.
+            </h2>
+            <p className="mt-6 text-lg text-pretty text-muted-foreground">
+              Im Mittel der Bezirke stieg die Angebotsmiete von{" "}
+              <Num>{EUR2.format(cityMean[first])} €</Num> auf{" "}
+              <Num>{EUR2.format(cityMean[last])} €</Num> pro Quadratmeter.{" "}
+              {fastest.id === top.id ? (
+                <>
+                  {top.name} ist heute am teuersten (<Num>{EUR2.format(top.value)} €</Num>) und
+                  hat zugleich am stärksten zugelegt:{" "}
+                  <Num ember>+{Math.round(top.change ?? 0)} %</Num>. Am günstigsten bleibt{" "}
+                  {bottom.name} mit <Num>{EUR2.format(bottom.value)} €</Num>.
+                </>
+              ) : (
+                <>
+                  Am teuersten ist heute {top.name} mit <Num>{EUR2.format(top.value)} €</Num>, am
+                  günstigsten {bottom.name} — und am stärksten zugelegt hat {fastest.name}:{" "}
+                  <Num ember>+{Math.round(fastest.change ?? 0)} %</Num>.
+                </>
+              )}
+            </p>
+          </Reveal>
 
-      {/* Trust — sources come from the database, so this list can't drift
-          away from what we actually ingested. */}
-      <section className="border-y border-border/60 bg-muted/20">
-        <div className="mx-auto max-w-6xl px-6 py-16">
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <ShieldCheck className="size-5 text-primary" />
-                <span className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
-                  Datenherkunft
-                </span>
+          <div className="mt-14 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+            <Reveal className="surface flex flex-col gap-4 p-4 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
+                <p className="text-sm font-semibold">Angebotsmiete je Bezirk, € / m²</p>
+                <p className="text-xs text-muted-foreground">Bewegen zum Ablesen · Linie antippen</p>
               </div>
-              <h2 className="text-3xl font-semibold tracking-tight text-balance">
-                Jeder Wert quellen-belegt. Kein Scraping, keine Schätzungen.
-              </h2>
-              <p className="mt-4 text-pretty text-muted-foreground">
-                Diese {stats.sources} Quellen sind alles, worauf die Seite basiert —
-                direkt aus der Datenbank gelistet, nicht aus einer Marketing-Liste.
-              </p>
-              <div className="mt-6 flex flex-col gap-3 text-sm">
+              <RentLinesChart
+                timeline={timeline}
+                height={500}
+                annotations={[
+                  { year: 2015, label: "Mietpreisbremse" },
+                  { year: 2020, label: "Mietendeckel" },
+                ]}
+              />
+              <div className="mt-auto">
+                <TrendFacts values={cityMean} years={years} dipNote={{ 2020: "Mietendeckel" }} />
+              </div>
+            </Reveal>
+            <Reveal className="surface p-4 sm:p-6" delay={0.1}>
+              <div className="mb-3 flex items-baseline justify-between gap-2 px-2">
+                <p className="text-sm font-semibold">Ranking {last}</p>
+                <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span className="inline-block h-3 w-0.5 rounded-full bg-foreground/70" /> Stand {first}
+                </p>
+              </div>
+              <RankingBars ranking={ranking} baseline={baseline} firstYear={first} />
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ── 02 Two yardsticks ────────────────────────────────────────── */}
+        {example && (
+          <section className="border-y border-border/70 bg-muted/40">
+            <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
+              <Reveal>
+                <p className="eyebrow">02 — Markt gegen Recht</p>
+                <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
+                  Was verlangt wird, ist nicht, was zulässig ist.
+                </h2>
+                <p className="mt-6 text-lg text-pretty text-muted-foreground">
+                  Inserate zeigen den Markt. Für die Mietpreisbremse zählt aber
+                  der Mietspiegel — und der hängt an deiner Adresse, dem
+                  Baujahr und der Wohnungsgröße. Deshalb prüft MietCheck beides
+                  und sagt dir, welche Zahl für dich zählt.
+                </p>
+                <ul className="mt-8 grid gap-3 text-sm">
+                  {[
+                    `Wohnlage aus ${NUM.format(stats.wohnlagenAddresses)} amtlich klassifizierten Adressen`,
+                    `Passende Zeile aus ${stats.mietspiegelRows} Mietspiegel-Feldern`,
+                    "Markt-Median deines Bezirks als Einordnung",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-ember-soft">
+                        <Check className="size-3 text-ember" />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <Link
-                  href="/quellen"
-                  className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                  href="/check"
+                  className="group mt-9 inline-flex h-11 items-center gap-2 rounded-full border border-foreground/15 bg-card px-5 text-sm font-medium shadow-sm transition-all hover:border-foreground/30 hover:gap-3"
                 >
-                  Alle Quellen mit Lizenz und Bezugsdatum
+                  Eigene Miete einordnen
                   <ArrowRight className="size-4" />
                 </Link>
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <RefreshCw className="size-3.5" />
-                  Automatisch aktualisiert, monatlich per GitHub Actions
-                </span>
-              </div>
+              </Reveal>
+              <Reveal delay={0.1}>
+                <YardstickChart example={example} marketMean={cityMean[last]} marketYear={last} />
+              </Reveal>
             </div>
+          </section>
+        )}
 
-            <ul className="grid gap-2.5 self-center">
+        {/* ── 03 Tools ─────────────────────────────────────────────────── */}
+        <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+          <Reveal className="max-w-2xl">
+            <p className="eyebrow">03 — Werkzeuge</p>
+            <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
+              Von ganz Deutschland bis zur Hausnummer.
+            </h2>
+          </Reveal>
+
+          <Stagger className="mt-14 grid gap-5 md:grid-cols-6 md:grid-rows-[auto_auto]">
+            {/* Check — the hero tile */}
+            <StaggerItem className="md:col-span-3 md:row-span-2">
+              <Link
+                href="/check"
+                className="group relative flex h-full min-h-[22rem] flex-col justify-between overflow-hidden rounded-[1.75rem] bg-foreground p-7 text-background sm:p-9"
+              >
+                <div
+                  className="pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full bg-ember/40 blur-3xl transition-transform duration-700 group-hover:scale-125"
+                  aria-hidden
+                />
+                <div className="relative">
+                  <Scale className="size-7 text-ember" strokeWidth={1.6} />
+                  <h3 className="font-display mt-5 text-4xl">Fairness-Check</h3>
+                  <p className="mt-3 max-w-sm text-pretty text-background/70">
+                    Adresse tippen, Fläche und Kaltmiete eintragen. Ergebnis
+                    gegen Mietspiegel und Markt, mit Hinweis auf die
+                    Mietpreisbremse.
+                  </p>
+                </div>
+                {/* Mini result preview */}
+                <div className="relative mt-8 rounded-2xl bg-background/[0.07] p-4 ring-1 ring-background/10 backdrop-blur">
+                  <div className="flex items-baseline justify-between">
+                    <span className="font-mono text-2xl tabular-nums">13,71 €/m²</span>
+                    <span className="rounded-full bg-caution/20 px-2 py-0.5 text-xs font-medium text-caution">
+                      über Mittel + 10 %
+                    </span>
+                  </div>
+                  <div className="relative mt-4 h-2 rounded-full bg-gradient-to-r from-positive/50 via-caution/50 to-ember/60">
+                    <span className="absolute top-1/2 left-[72%] size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background ring-2 ring-ember transition-all duration-700 group-hover:left-[58%]" />
+                  </div>
+                  <div className="mt-2 flex justify-between font-mono text-[10px] text-background/50">
+                    <span>untere Spanne</span>
+                    <span>Mittel</span>
+                    <span>obere Spanne</span>
+                  </div>
+                </div>
+                <span className="relative mt-6 inline-flex items-center gap-2 text-sm font-medium">
+                  Miete prüfen
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            </StaggerItem>
+
+            {/* Map */}
+            <StaggerItem className="md:col-span-3">
+              <Link href="/karte" className="surface group flex h-full items-center gap-6 overflow-hidden p-6 transition-colors hover:border-foreground/25 sm:p-7">
+                <div className="min-w-0 flex-1">
+                  <MapIcon className="size-6 text-ember" strokeWidth={1.6} />
+                  <h3 className="mt-4 text-xl font-semibold tracking-tight">Interaktive Karte</h3>
+                  <p className="mt-2 text-sm text-pretty text-muted-foreground">
+                    Von der Deutschland-Übersicht in die Bezirke, mit
+                    Zeitregler {first}–{last}, Ranking und Detailpanel.
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium">
+                    Karte öffnen
+                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                  </span>
+                </div>
+                <svg
+                  viewBox={`0 0 ${shapes.width} ${shapes.height.toFixed(0)}`}
+                  className="hidden w-36 shrink-0 transition-transform duration-700 group-hover:scale-110 group-hover:rotate-[-3deg] sm:block"
+                  aria-hidden
+                >
+                  {shapes.shapes.map((s) => (
+                    <path
+                      key={s.id}
+                      d={s.d}
+                      fill={rentToColor(series[s.id]?.[last])}
+                      stroke="var(--card)"
+                      strokeWidth={3}
+                      fillRule="evenodd"
+                    />
+                  ))}
+                </svg>
+              </Link>
+            </StaggerItem>
+
+            {/* Districts */}
+            <StaggerItem className="md:col-span-2">
+              <Link href="/bezirke" className="surface group flex h-full flex-col p-6 transition-colors hover:border-foreground/25">
+                <p className="font-mono text-4xl font-medium tabular-nums">12</p>
+                <h3 className="mt-2 font-semibold tracking-tight">Bezirksseiten</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  Verlauf, Rang und Vergleich je Bezirk.
+                </p>
+                <ArrowUpRight className="mt-auto size-5 self-end pt-1 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
+              </Link>
+            </StaggerItem>
+
+            {/* Sources */}
+            <StaggerItem className="md:col-span-1">
+              <Link href="/quellen" className="surface group flex h-full flex-col p-6 transition-colors hover:border-foreground/25">
+                <ShieldCheck className="size-6 text-positive" strokeWidth={1.6} />
+                <h3 className="mt-4 font-semibold tracking-tight">Quellen</h3>
+                <p className="mt-1.5 text-sm text-muted-foreground">Lizenz &amp; Stand je Wert.</p>
+                <ArrowUpRight className="mt-auto size-5 self-end pt-1 text-muted-foreground transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
+              </Link>
+            </StaggerItem>
+          </Stagger>
+        </section>
+
+        {/* ── 04 Under the hood ────────────────────────────────────────── */}
+        <section className="relative overflow-hidden border-y border-border/70 bg-card/60">
+          <div
+            className="bg-dot-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]"
+            aria-hidden
+          />
+          <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
+            <Reveal className="max-w-2xl">
+              <p className="eyebrow">04 — Unter der Haube</p>
+              <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
+                Vom amtlichen PDF bis auf deinen Bildschirm.
+              </h2>
+              <p className="mt-6 text-lg text-pretty text-muted-foreground">
+                Eine automatisierte Pipeline hält die Daten aktuell — ohne
+                Server, ohne laufende Kosten, und ohne einen einzigen
+                gescrapten Wert.
+              </p>
+            </Reveal>
+            <div className="mt-16">
+              <Pipeline />
+            </div>
+          </div>
+        </section>
+
+        {/* ── 05 Sources & roadmap ─────────────────────────────────────── */}
+        <section className="mx-auto grid max-w-6xl gap-14 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-2 lg:gap-16">
+          <Reveal>
+            <p className="eyebrow">05 — Datenherkunft</p>
+            <h2 className="font-display mt-4 text-4xl text-balance sm:text-5xl">
+              Jeder Wert hat eine Quelle.
+            </h2>
+            <Stagger as="ul" className="mt-8 grid gap-2.5">
               {sources.map((source) => (
-                <li
+                <StaggerItem
+                  as="li"
                   key={source.id}
-                  className="flex items-start gap-2.5 rounded-lg border border-border/60 bg-background px-3.5 py-3 text-sm"
+                  className="flex items-start gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm"
                 >
                   <Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <span>
+                  <span className="min-w-0">
                     <span className="font-medium">{source.name}</span>
                     <span className="mt-0.5 block text-xs text-muted-foreground">
                       {source.publisher}
-                      {source.license
-                        ? ` · ${source.license.split("—")[0].trim()}`
-                        : ""}
+                      {source.license ? ` · ${source.license.split("—")[0].trim()}` : ""}
                     </span>
                   </span>
-                </li>
+                </StaggerItem>
               ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Roadmap — reflects the actual state of the repo. */}
-      <section className="mx-auto w-full max-w-6xl px-6 py-16">
-        <h2 className="mb-6 text-2xl font-semibold tracking-tight">Stand & Roadmap</h2>
-        <ol className="grid gap-3 text-sm sm:grid-cols-2">
-          {[
-            {
-              state: "live" as const,
-              text: `${stats.bezirke} Bezirke und ${stats.ortsteile} Ortsteile als PostGIS-Geometrien`,
-            },
-            {
-              state: "live" as const,
-              text: `Heatmap und Trend-Charts aus dem IBB Wohnungsmarktbericht (${stats.yearFrom}–${stats.yearTo})`,
-            },
-            {
-              state: "live" as const,
-              text: `Mietspiegel 2024: ${NUM.format(stats.mietspiegelRows)} Tabellenzeilen, ${NUM.format(stats.wohnlagenAddresses)} adressgenaue Wohnlagen`,
-            },
-            {
-              state: "live" as const,
-              text: "Fairness-Check mit Mietpreisbremsen-Hinweis",
-            },
-            {
-              state: "live" as const,
-              text: "Bezirks-Seiten, Quellen-Transparenz, monatliche Auto-Ingestion",
-            },
-            {
-              state: "als Nächstes" as const,
-              text: "Adress-Autovervollständigung im Fairness-Check",
-            },
-            {
-              state: "geplant" as const,
-              text: "München, Hamburg und Köln",
-            },
-          ].map((item) => (
-            <li
-              key={item.text}
-              className="flex items-baseline gap-3 rounded-lg border border-border/50 px-3.5 py-3"
-            >
-              <Badge
-                variant={
-                  item.state === "live"
-                    ? "default"
-                    : item.state === "als Nächstes"
-                      ? "secondary"
-                      : "outline"
-                }
-                className="shrink-0"
-              >
-                {item.state}
-              </Badge>
-              <span className="text-pretty">{item.text}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {/* Footer */}
-      <footer className="mt-auto border-t border-border/60">
-        <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 text-sm sm:grid-cols-[1fr_auto]">
-          {/* Berliner Bezirke — internal links, helps SEO + accessibility. */}
-          <div>
-            <p className="mb-3 font-medium">Mieten nach Berliner Bezirk</p>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-muted-foreground sm:grid-cols-3">
-              {BERLIN_BEZIRKE.map(({ slug, name }) => (
-                <li key={slug}>
-                  <Link
-                    href={`/bezirk/${slug}`}
-                    className="transition-colors hover:text-foreground"
-                  >
-                    {name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="grid gap-3 text-muted-foreground sm:text-right">
-            <p>MietCheck Map · Open-Source-Projekt · {new Date().getFullYear()}</p>
-            <div className="flex gap-4 sm:justify-end">
-              <Link href="/quellen" className="hover:text-foreground">
-                Quellen
+            </Stagger>
+            <div className="mt-6 flex flex-col gap-2.5 text-sm">
+              <Link href="/quellen" className="group inline-flex items-center gap-1.5 font-medium">
+                Alle Quellen mit Lizenz und Stand
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
               </Link>
-              <a
-                href="https://github.com/Hendrik-srs/mietcheck-map"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 hover:text-foreground"
-              >
-                <Code2 className="size-4" /> Source-Code
-              </a>
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <RefreshCw className="size-3.5" />
+                Automatisch aktualisiert, monatlich per GitHub Actions
+              </span>
             </div>
-          </div>
-        </div>
-      </footer>
+          </Reveal>
+
+          <Reveal delay={0.1}>
+            <p className="eyebrow">06 — Roadmap</p>
+            <h2 className="font-display mt-4 text-4xl text-balance sm:text-5xl">
+              Berlin ist erst der Anfang.
+            </h2>
+            <ol className="relative mt-8 grid gap-0 border-l border-border pl-6">
+              {[
+                { state: "live", text: `Karte mit Zeitregler ${first}–${last} und Bezirks-Ranking` },
+                { state: "live", text: "Fairness-Check mit Mietspiegel 2024 und Adress-Vorschlägen" },
+                { state: "live", text: `${stats.bezirke} Bezirksseiten mit Verlauf und Vergleich` },
+                { state: "live", text: "Monatliche Auto-Ingestion mit Drift-Erkennung" },
+                { state: "next", text: "München, Hamburg und Köln" },
+                { state: "next", text: "Anonyme Community-Mieten in Karte und Ergebnis" },
+                { state: "later", text: "Sondermerkmale (Aufzug, EBK, Energie) im Mietspiegel-Check" },
+              ].map((item) => (
+                <li key={item.text} className="relative pb-5 last:pb-0">
+                  <span
+                    className={`absolute top-1 -left-[1.95rem] inline-flex size-3.5 items-center justify-center rounded-full ring-4 ring-background ${
+                      item.state === "live"
+                        ? "bg-positive"
+                        : item.state === "next"
+                          ? "bg-ember"
+                          : "border border-border bg-card"
+                    }`}
+                  />
+                  <p className="text-sm">
+                    <span
+                      className={`mr-2 font-mono text-[10px] tracking-wider uppercase ${
+                        item.state === "live"
+                          ? "text-positive"
+                          : item.state === "next"
+                            ? "text-ember"
+                            : "text-muted-foreground"
+                      }`}
+                    >
+                      {item.state === "live" ? "Live" : item.state === "next" ? "Als Nächstes" : "Später"}
+                    </span>
+                    {item.text}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </Reveal>
+        </section>
+
+        {/* ── Closing CTA ──────────────────────────────────────────────── */}
+        <section className="px-4 pb-24 sm:px-6">
+          <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-foreground px-6 py-16 text-center text-background sm:px-12 sm:py-20">
+            <div
+              className="pointer-events-none absolute inset-x-0 -bottom-40 mx-auto h-80 w-[80%] rounded-full bg-ember/40 blur-[100px]"
+              aria-hidden
+            />
+            <div className="relative">
+              <h2 className="font-display text-5xl text-balance sm:text-7xl">
+                Zahlst du zu viel?
+              </h2>
+              <p className="mx-auto mt-5 max-w-md text-pretty text-background/70">
+                Finde es in 30 Sekunden heraus. Kostenlos, ohne Anmeldung, und
+                deine Adresse wird nicht gespeichert.
+              </p>
+              <Link
+                href="/check"
+                className="group mt-9 inline-flex h-12 items-center gap-2.5 rounded-full bg-background px-7 text-[15px] font-medium text-foreground transition-all hover:gap-3.5"
+              >
+                Jetzt Miete prüfen
+                <ArrowRight className="size-4" />
+              </Link>
+            </div>
+          </Reveal>
+        </section>
+      </main>
+
+      <SiteFooter />
     </div>
+  );
+}
+
+/** An inline figure in running text: tabular, never broken across lines. */
+function Num({ children, ember = false }: { children: React.ReactNode; ember?: boolean }) {
+  return (
+    <span className={`font-semibold whitespace-nowrap tabular-nums ${ember ? "text-ember" : "text-foreground"}`}>
+      {children}
+    </span>
   );
 }
