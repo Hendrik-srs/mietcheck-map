@@ -212,6 +212,75 @@
 
 ---
 
+## Redesign & Zeitreise (Dezember 2026) ✅
+
+**Was:** Komplettes visuelles Redesign plus neue Funktionen, mit dem Ziel,
+dass das Projekt nach außen (Portfolio, Recruiter) sofort überzeugt.
+
+**Design-System** (`globals.css`): redaktioneller Look statt
+shadcn-Standard — warmes „Papier“ (hell) und tiefe „Tinte“ (dunkel) als
+Neutrale, *Instrument Serif* für Headlines, Geist Mono für Zahlen. Die einzige
+gesättigte UI-Farbe ist `--ember`, abgeleitet aus dem oberen Ende der
+Mietskala: Markenfarbe und Datenfarbe sind dasselbe. Das Logo ist ein
+3×3-Choropleth in den Stops der Skala (`components/logo.tsx`, `app/icon.svg`).
+
+**Farbskala** (`rent-color.ts`): Domain jetzt 6–21 €/m² statt 11–21, damit
+die Zeitreise 2012 (5,17 €) bis 2025 (20,00 €) auf **einer** festen Skala
+läuft. Ein Bezirk wird nur dunkler, weil seine Miete stieg — nie, weil die
+Skala neu angepasst wurde.
+
+**Zeitreihen** (`lib/timeline.ts` + `lib/data/timeline.ts`): eine Abfrage
+holt alle 12 × 14 Mediane; reine Funktionen für Mittelwert, Veränderung,
+CAGR, Interpolation (`valueAt`) und Ranking. Alle Seiten rechnen damit, also
+nennen alle dieselben Zahlen. `lib/data/berlin.ts` bündelt Übersichts­geometrie,
+Zeitreihe und Quelle mit `React.cache` — die Bezirksseiten brauchen den
+1,2-MB-RPC nicht mehr.
+
+**Landing:** Hero mit `BerlinTimelapse` (SVG, server-projiziert): spielt
+2012→2025 einmal ab, sobald sie sichtbar wird; die Uhr läuft linear, die
+Jahresanzeige mit Smoothstep pro Jahr (bleibt kurz auf jedem Jahr stehen).
+Danach Story-Sektionen: Linien-Chart aller Bezirke mit Event-Markern
+(Mietpreisbremse 2015, Mietendeckel 2020), Ranking-Balken, „Markt gegen
+Recht“-Grafik mit einer echten Mietspiegel-Zeile, Werkzeug-Bento,
+Pipeline-Architektur, Quellen, Roadmap.
+
+**Karte:** Zeitregler mit Play. Werte gehen pro Frame in MapLibre
+*feature state* (`promoteId: "id"`), die Paint-Expression liest
+`coalesce(feature-state.rent, rent_median)` — GPU-Umfärbung ohne
+GeoJSON-Upload. Ranking-Leiste mit `layout`-Animation (Bar-Chart-Race),
+Hover-Tooltip, nicht-modales Detailpanel (Desktop rechts, Mobil
+Bottom-Sheet mit Swipe). Labels tragen den Wert des gewählten Jahres. Beim
+Laden fliegt die Karte von Deutschland nach Berlin.
+
+**Check:** „Beispiel ausfüllen“ (holt Koordinaten über den eigenen Proxy),
+Live-Vorschau €/m² beim Tippen, Fortschrittsanzeige der echten Prüfschritte,
+animiertes Ergebnis. Bewertungslogik nach `lib/assess.ts` verschoben (rein,
+testbar) — dabei fiel ein Gleitkomma-Fehler auf: 840 € auf 50 m² gegen
+16 €/m² ergab +5,000000000000004 % und kippte ins falsche Band. Jetzt wird vor
+dem Schwellenvergleich gerundet.
+
+**Neu:** `/bezirke` (Vergleich aller 12), Bezirksseiten mit Mini-Karte,
+KPI-Count-ups, berechneten Trend-Fakten und Datentabelle, OG-Bilder mit
+echter Karte (`lib/og.tsx`), 404-Seite, Skip-Link.
+
+**Qualität:** Vitest (45 Tests für Bewertung, Zeitreihen, Projektion,
+Farbskala, Plausibilität) und `.github/workflows/ci.yml` (Lint, Typecheck,
+Tests bei jedem Push).
+
+**Gotchas aus dieser Session:**
+- `react-hooks/set-state-in-effect` (React Compiler) verbietet setState im
+  Effect-Body. Muster: Zustand ableiten (`isPlaying = playing && year < last`,
+  `t = reduce && !touched ? last : …`) statt per Effect zurücksetzen.
+- Motion animiert `width` nicht sauber von `0` (px) nach `%` — immer
+  `initial={{ width: "0%" }}`.
+- Next-16-Dev-Server und `next build` teilen sich `.next/`; nach einem Build
+  kann der Dev-Server veraltetes CSS ausliefern → Dev-Server neu starten,
+  notfalls `.next/dev` löschen.
+- MapLibres `ExpressionSpecification` ist nicht exportiert; abgeleitet aus
+  `Extract<LayerSpecification, { type: "fill" }>` (`map-layers.ts`).
+
+---
+
 ## Keep-Alive-Infrastruktur ✅
 
 **Was**

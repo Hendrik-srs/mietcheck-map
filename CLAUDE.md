@@ -24,6 +24,10 @@ Live: https://mietcheck-map.vercel.app · Repo: https://github.com/Hendrik-srs/m
 · 5.4 (Öffentliche Quellen-Übersicht `/quellen`)
 · 4.1–4.4 MVP + 4.5 (`/check` mit IBB-Markt-Vergleich + Mietspiegel-Vergleich +
 anonymem Opt-in-Beitrag) · Keep-Alive (Cron + Heartbeat)
+· **Redesign Dez. 2026**: eigenes Design-System (Papier/Tinte + Ember,
+Instrument Serif), Zeitreise-Hero 2012–2025, Karte mit Zeitregler/Ranking/
+Bottom-Sheet, Check mit Demo-Button + Live-Vorschau, `/bezirke`,
+OG-Bilder mit Karte, Vitest (45 Tests) + CI-Workflow
 
 **Was als nächstes ansteht** (in Prioritätsreihenfolge):
 1. **Phase 6** — München/Hamburg/Köln
@@ -40,6 +44,11 @@ anonymem Opt-in-Beitrag) · Keep-Alive (Cron + Heartbeat)
   variables → Actions). Workflow läuft sonst automatisch monatlich.
 
 **Bekannte Caveats / TODOs**
+- **Preview-Pane drosselt rAF auf ~2 fps**: Animationen (Zeitreise, Reveals)
+  wirken dort zäh — kein Code-Problem. Für echte Abläufe headless Chrome per
+  CDP (siehe BUILD_EXPLANATION, „Redesign“) oder die Live-URL nutzen.
+- **Dev-Server nach `next build`**: beide teilen `.next/`; danach kann der
+  Dev-Server altes CSS ausliefern → neu starten, notfalls `.next/dev` löschen.
 - **MapLibre-Tiles laden in der Preview-Umgebung unzuverlässig**: mal
   rendern Basemap und Glyphen, mal bleibt die Fläche leer — unabhängig vom
   Code. Eigene GeoJSON-Layer (Bezirke, Bundesländer) zeichnen trotzdem.
@@ -85,11 +94,15 @@ anonymem Opt-in-Beitrag) · Keep-Alive (Cron + Heartbeat)
 ```
 src/
 ├── app/
-│   ├── page.tsx                  # Landing
+│   ├── page.tsx                  # Landing (Zeitreise-Hero + Story-Sektionen)
 │   ├── karte/page.tsx            # Karte (Server, lädt districts via rpc)
+│   ├── bezirke/page.tsx          # Vergleich aller 12 Bezirke
+│   ├── opengraph-image.tsx       # Social Card mit echter Berlin-Karte
+│   ├── icon.svg · not-found.tsx
 │   ├── check/                    # Fairness-Check
-│   │   ├── page.tsx              # Server Component
-│   │   ├── check-form.tsx        # Client (useActionState + Verdict)
+│   │   ├── page.tsx              # Server Component (+ Markt-Ø für Live-Vorschau)
+│   │   ├── check-form.tsx        # Client: Demo-Button, Live-Vorschau, Ergebnis
+│   │   ├── check-progress.tsx    # Schritt-Anzeige während der Server Action
 │   │   └── actions.ts            # "use server" + Zod
 │   ├── bezirk/[slug]/
 │   │   ├── page.tsx              # SEO-Bezirks-Seite (JSON-LD Place)
@@ -100,21 +113,30 @@ src/
 │   ├── sitemap.ts                # Sitemap (16 URLs)
 │   └── robots.ts
 ├── components/
-│   ├── site-header.tsx           # Shared Nav (Logo + Karte/Check/Quellen)
-│   ├── ui/                       # shadcn Komponenten
-│   └── map/                      # berlin-map(-inner).tsx + rent-history-chart.tsx
+│   ├── site-header.tsx · site-nav.tsx · site-footer.tsx · logo.tsx
+│   ├── providers.tsx             # MotionConfig reducedMotion="user"
+│   ├── motion/                   # Reveal/Stagger (whileInView), CountUp
+│   ├── landing/                  # berlin-timelapse, yardstick-chart, pipeline, germany-locator
+│   ├── charts/                   # rent-lines-chart, ranking-bars, mini-charts (SVG)
+│   ├── ui/                       # shadcn: input, label (Rest durch eigene Komponenten ersetzt)
+│   └── map/                      # berlin-map(-inner), map-layers, map-panels, rent-history-chart
 └── lib/
+    ├── assess.ts                 # reine Bewertungslogik Markt + Mietspiegel (getestet)
+    ├── timeline.ts               # Zeitreihen, valueAt, Ranking, CAGR (getestet)
+    ├── svg-shapes.ts             # server-projizierte SVG-Pfade (Berlin, DE-Locator)
+    ├── og.tsx                    # OG-Card-Layout (Satori)
+    ├── use-media-query.ts
     ├── slugs.ts                  # Berlin-Bezirks-Slugs (build-time-known)
     ├── geocoding.ts              # Nominatim-Wrapper
     ├── rent-color.ts             # geteilte Choropleth-Skala (MapLibre + SVG)
     ├── geo-projection.ts         # Mercator + SVG-Pfade für die Hand-SVG-Karten
     ├── data/germany-states.json  # 16 Bundesländer, vereinfacht (Eurostat NUTS)
     ├── data/{districts,overview,fairness,crowdsourced,mietspiegel,sources}.ts
+    ├── data/{timeline,berlin,mietspiegel-example}.ts  # berlin.ts: React.cache-Bundle
     └── supabase/{browser,server,static,admin}.ts
 
 components/
-├── theme-toggle.tsx              # Hell/Dunkel; Klasse setzt Inline-Script im Layout
-└── map/germany-preview.tsx       # Landing: statisches SVG, verlinkt auf /karte
+└── theme-toggle.tsx              # Hell/Dunkel; Klasse setzt Inline-Script im Layout
 
 scripts/ingest/                   # berlin-districts.ts, berlin-ortsteile.ts,
                                   # berlin-ibb.ts, berlin-wohnlagen.ts,
@@ -124,6 +146,7 @@ supabase/migrations/              # 0001..0016 (manuell im SQL Editor anwenden)
 scripts/build-germany-geometry.ts # einmalig: Eurostat NUTS → germany-states.json
 .github/workflows/keep-alive.yml  # Daily Ping + Heartbeat-Commit alle 30 Tage
 .github/workflows/auto-ingest.yml # Monatliche Re-Ingestion + täglicher Drift-Check
+.github/workflows/ci.yml          # Lint + Typecheck + Vitest bei jedem Push
 ```
 
 **Tabellen:** `cities` · `districts` (MULTIPOLYGON, hierarchisch: 12 Bezirke +
@@ -152,6 +175,20 @@ Voraussetzung dafür ist `lib/supabase/static.ts` — ein Client **ohne**
 `cookies()`, denn `cookies()` zwingt eine Route in dynamisches Rendering.
 Für Server Actions und alles Auth-abhängige weiterhin `lib/supabase/server.ts`.
 
+**Design-System.** Papier (hell) / Tinte (dunkel) als Neutrale, `--ember`
+als einzige gesättigte UI-Farbe (= oberes Ende der Mietskala), Instrument
+Serif via `.font-display` für Headlines, `.eyebrow` (Mono, Versalien) für
+Labels, `.surface` für Karten, `.glass`/`.glass-strong` für Overlays.
+Animationen: Hero per CSS (`animate-in`, kein Warten auf Hydration),
+alles darunter per `Reveal`/`Stagger` (whileInView, einmalig). Farbskala
+fix 6–21 €/m² über alle Jahre (`rent-color.ts`).
+
+**Zeitreise.** Landing-Hero (`berlin-timelapse.tsx`) und Karte teilen die
+Logik aus `lib/timeline.ts`. Auf der Karte gehen interpolierte Werte pro
+Frame in MapLibre-*feature state* (`promoteId: "id"`); Paint liest
+`coalesce(feature-state.rent, rent_median)`. Nichts davon re-rendert React
+pro Frame.
+
 **Eine Karte, zwei Detailstufen.** `/karte` ist die einzige interaktive
 Karte und startet in der Deutschlandansicht — genau dem Bild, das die
 Landing-Vorschau zeigt, aus der man kommt. Die Übergabe zwischen den Ebenen
@@ -165,7 +202,8 @@ die farbige Landesfläche teilt sich in ihre Bezirke.
 | 8.0 – 8.4 | blenden aus | blenden ein | Übergang |
 | > 8.4 | weg | Heatmap, klickbar | Bezirke |
 
-Konstanten: `STATE_LABEL_ZOOM`, `SPLIT_START`, `SPLIT_END`. Berlin trägt den
+Konstanten: `STATE_LABEL_ZOOM`, `SPLIT_START`, `SPLIT_END` (in `map/map-layers.ts`).
+Beim Laden fliegt die Karte nach ~1 s von Deutschland nach Berlin. Berlin trägt den
 Durchschnitt seiner Bezirks-Mediane in derselben Farbskala; Länder ohne
 Daten bleiben neutral grau und sagen das beim Klick auch.
 `interactiveLayerIds` schaltet mit: anklickbar ist immer nur, was man sehen
@@ -203,10 +241,9 @@ Bundesland-Labels der Basemap ab (`label_state` in positron, `place_state`
 in dark — deshalb Muster statt fester ID, und erneut bei jedem
 `onStyleData`, weil ein Stilwechsel alle Layer neu aufbaut). Sonst stehen
 zwei Beschriftungen übereinander: graue der Basemap, weiße von uns.
-Die Landing zeigt nur `GermanyPreview`: ein statisches, server-gerendertes
-SVG, das als **Link** auf `/karte` dient. Der Hero hat genau einen
-Call-to-Action ("Miete prüfen") — ein "Karte ansehen"-Button direkt neben
-einer anklickbaren Karte teilt dieselbe Entscheidung nur in zwei.
+Der Landing-Hero zeigt die Zeitreise statt der früheren Deutschland-Vorschau;
+Bezirke darin verlinken auf ihre Bezirksseite. Deshalb gibt es neben dem
+einen Primär-CTA („Miete prüfen“) einen leisen Text-Link „Karte erkunden“.
 
 **Theming:** Hell/Dunkel über eine `.dark`-Klasse auf `<html>`. Gesetzt wird
 sie von einem Inline-Script im Root-Layout **vor dem ersten Paint** (sonst

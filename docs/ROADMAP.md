@@ -53,8 +53,8 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
 ### Schritt 3.4 (Restpunkte)
 - **p25/p75-Spanne** im Detail-Sheet — IBB liefert sie nicht, also entweder
   warten auf andere Quelle oder weglassen
-- **Mobile-Bottom-Sheet** — aktuell rechts-gleitend auch auf Mobile.
-  Plan: `data-side="bottom"` per Media-Query
+- ~~**Mobile-Bottom-Sheet**~~ ✅ — eigenes nicht-modales Panel, mobil als
+  Bottom-Sheet mit Swipe-to-close (Dezember 2026)
 
 ### Schritt 3.5 — Stadt-Wechsel-UI
 - Header bekommt Dropdown / Tabs für Stadt-Auswahl
@@ -87,9 +87,9 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
 ## Phase 5 — Trends & Polish (Restpunkte)
 
 ### Schritt 5.2 (Restpunkte)
-- Eigene Routen `/trends/[bezirk]` (Detail) und `/trends/vergleich`
-  (Multi-Bezirk-Overlay)
-- Recharts kann Multi-Line; Daten via `get_districts_geojson` schon vorhanden
+- ✅ Vergleich aller Bezirke als `/bezirke` (Linien-Chart mit Hover,
+  Karten, Sparklines) und Verlauf je Bezirk auf `/bezirk/[slug]`
+- Offen: frei wählbarer Multi-Bezirk-Vergleich (2–4 Bezirke überlagern)
 
 ### Schritt 5.3 — SEO-Bezirks-Seiten *(live ✅)*
 - ✅ `/bezirk/[slug]` mit `generateStaticParams` für alle 12 Berliner
