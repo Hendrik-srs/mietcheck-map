@@ -78,8 +78,11 @@ Deployment (`live.yml`), README englisch + deutsch mit Demo-GIF
 - **Ungenutzt in der DB**: `berlin_mietspiegel_2024`, ihr Upsert-RPC und
   `find_mietspiegel_2024_row`. Die Mietspiegel liegen als Code im Repo. Alte
   Quellen blendet `SUPERSEDED` in `lib/data/sources.ts` aus.
-- **Alte Adressen**: `berlin_wohnlagen` enthält noch Adressen, die nur im
-  Katalog 2024 standen (Upsert löscht nicht). Erkennbar an `updated_at`.
+- **Upsert löscht nicht**: Nach dem Wechsel auf eine neue Ausgabe bleiben in
+  `berlin_wohnlagen` Adressen liegen, die der neue Katalog nicht mehr kennt.
+  Erkennbar an `updated_at` vor dem Import. Vor dem Löschen jeden Schlüssel
+  gegen den WFS der neuen Ausgabe prüfen (höchstens 20 pro Anfrage) und
+  Hendriks OK holen. Für 2026 erledigt am 07.12.2026 (2.668 Adressen).
 - **Regensburg, drei Teilgebiete**: Keilberg, Irl und Stadtamhof nördlich des
   Kanals haben eigene Lagewerte ohne offene Grenzen → wir rechnen mit dem
   höheren Wert und zeigen einen Hinweis.

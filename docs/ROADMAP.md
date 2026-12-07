@@ -25,9 +25,7 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
 - ✅ Wohnlagen-Adressen aus dem Geoportal-WFS (400.505, dl-de-zero-2.0)
 - ✅ West/Ost für Baujahre 1973–1990 aus dem Adresskatalog statt Schätzung
   je Bezirk
-- Optional: Adressen löschen, die nur im Katalog 2024 standen (die alten
-  Zeilen bleiben beim Upsert liegen; betrifft nur Häuser, die es im Katalog
-  2026 nicht mehr gibt)
+- ✅ 2.668 Adressen entfernt, die nur im Katalog 2024 standen (07.12.2026)
 
 ### Schritt 2.3 — Destatis-Trend-Daten *(optional)*
 - Destatis GENESIS-API: Verbraucherpreisindex Wohnen, monatlich
