@@ -6,7 +6,7 @@ Workflow-Guide → docs/WORKFLOW.md
 
 ## Worum es geht
 
-Open-Source-Mietpreis-Karte für Deutschland mit Fairness-Check. USP: **ausschließlich
+Open-Source-Mietpreis-Karte mit Fairness-Check für Berlin und Regensburg. USP: **ausschließlich
 offizielle, frei zugängliche Quellen** (Mietspiegel, IBB, Destatis, BBSR, BORIS-D,
 Open Data der Länder). Kein Scraping. Jeder Datenpunkt mit Quelle verlinkt.
 Ziel: portfolio-tauglich, später potenziell monetarisierbar.
@@ -17,7 +17,7 @@ Live: https://mietcheck-map.vercel.app · Repo: https://github.com/Hendrik-srs/m
 
 **Live (✅):** Phase 1 (Setup) · 2.1 (12 Bezirks-Geometrien)
 · 2.1b (96 Ortsteil-Geometrien, feinerer Adress-Lookup)
-· 2.2 (IBB-Mietdaten 2012–25) · 2.2b (Berliner Mietspiegel 2024 + 401k Wohnlagen-Adressen)
+· 2.2 (IBB-Mietdaten 2012–25) · 2.2b (Berliner Mietspiegel + 400k Wohnlagen-Adressen)
 · 2.4 (Auto-Ingestion via GitHub Actions, monatlich + täglicher Drift-Check)
 · 3.1–3.4 (`/karte` mit Heatmap + Detail-Sheet) · 5.1 (Historie) · 5.2 (Trend-Chart)
 · 5.3 (SEO-Seiten `/bezirk/[slug]` für alle 12 Bezirke + OG-Image + JSON-LD)
@@ -27,14 +27,16 @@ anonymem Opt-in-Beitrag) · Keep-Alive (Cron + Heartbeat)
 · **Redesign Dez. 2026**: eigenes Design-System (Papier/Tinte + Ember,
 Instrument Serif), Zeitreise-Hero 2012–2025, Karte mit Zeitregler/Ranking/
 Bottom-Sheet, Check mit Demo-Button + Live-Vorschau, `/bezirke`,
-OG-Bilder mit Karte, Vitest (45 Tests) + CI-Workflow
+OG-Bilder mit Karte, Vitest + CI-Workflow
+· **Mietspiegel 2026 + Regensburg Dez. 2026**: beide Mietspiegel als Code
+(`src/lib/mietspiegel/`), `/regensburg` mit 100-m-Zensusraster, Ausstattung im
+Check, Karte mit zwei Städten, Playwright + axe + Lighthouse nach jedem
+Deployment (`live.yml`), README englisch + deutsch mit Demo-GIF
 
 **Was als nächstes ansteht** (in Prioritätsreihenfolge):
-1. **Phase 6** — München/Hamburg/Köln
-2. **Phase 3.5** — Stadt-Wechsel-UI (sobald Phase 6 läuft)
-3. **Phase 4.5+** — Crowdsourced-Mieten in Karte/Verdict einbinden, sobald Volumen da
-4. **Phase 4.6 (optional)** — Sondermerkmale-/Spanneneinordnung-Slider im Mietspiegel-Vergleich
-5. **Phase 7** — Monetarisierung (Premium-PDF-Report, Affiliate, API-Access)
+1. **Phase 6** — nächste Stadt, Hamburg zuerst (Datenlage in der ROADMAP)
+2. **Phase 4.5+** — Crowdsourced-Mieten in Karte/Verdict einbinden, sobald Volumen da
+3. **Phase 7** — Monetarisierung (Premium-PDF-Report, Affiliate, API-Access)
 
 **Operative Notizen**
 - **Crowdsourced-Submissions** liegen als `status='pending'` in `crowdsourced_rents`.
@@ -42,6 +44,14 @@ OG-Bilder mit Karte, Vitest (45 Tests) + CI-Workflow
 - **GitHub-Repo-Secrets** für `auto-ingest.yml` einmalig setzen:
   `NEXT_PUBLIC_SUPABASE_URL` und `SUPABASE_SECRET_KEY` (Settings → Secrets and
   variables → Actions). Workflow läuft sonst automatisch monatlich.
+
+- **Neue Mietspiegel-Ausgabe**: der tägliche Drift-Check öffnet ein Issue.
+  Berlin: PDF laden → `npx tsx scripts/extract/berlin-mietspiegel.ts <pdf>`,
+  WFS-Jahr in `berlin-wohnlagen.ts` hochsetzen, `npm run ingest:berlin-wohnlagen`.
+  Regensburg analog mit `extract/regensburg-mietspiegel.ts` + Prozentwerte in
+  `mietspiegel/regensburg.ts`. Danach `current` in `drift-check.mjs` erhöhen.
+- **Demo-Clip + Screenshots** nach Design-Änderungen neu erzeugen:
+  `node scripts/record-demo.mjs` (gegen `npm run start -- -p 3100`).
 
 **Bekannte Caveats / TODOs**
 - **Preview-Pane drosselt rAF auf ~2 fps**: Animationen (Zeitreise, Reveals)
@@ -52,7 +62,7 @@ OG-Bilder mit Karte, Vitest (45 Tests) + CI-Workflow
 - **MapLibre-Tiles laden in der Preview-Umgebung unzuverlässig**: mal
   rendern Basemap und Glyphen, mal bleibt die Fläche leer — unabhängig vom
   Code. Eigene GeoJSON-Layer (Bezirke, Bundesländer) zeichnen trotzdem.
-  Heißt: `berlin-map-inner.tsx` nach Deploy auf der Live-URL gegenchecken,
+  Heißt: `rent-map-inner.tsx` nach Deploy auf der Live-URL gegenchecken,
   besonders Basemap-Wechsel (positron/dark) und Label-Layer.
 - **MapLibre beschriftet pro Polygon-*Teil***: Ein Symbol-Layer auf einer
   Polygon-Quelle rendert den Namen für jeden Teil eines MultiPolygons —
@@ -64,14 +74,15 @@ OG-Bilder mit Karte, Vitest (45 Tests) + CI-Workflow
   React behandelt es als Document-Metadata und verschiebt es in den `<head>`,
   was die Hydration bricht (React-Error #418). Für SVG-Tooltips/a11y
   stattdessen `aria-label` nutzen. Kostete in dieser Session eine
-  Debug-Runde, siehe `germany-preview.tsx`.
-- **West/Ost-Sonderfall im Mietspiegel** (Bj. 1973–1990): konservativ pro Bezirk
-  inferiert, weil das offizielle Straßenverzeichnis nur als PDF im Amtsblatt
-  existiert. Ungenauigkeit ~5 % der Wohnungen mit diesem Baujahr. Fix wäre
-  Phase 4.6 oder ein eigenes Straßenverzeichnis-Ingest.
-- **Sondermerkmale im Mietspiegel-Verdict** (Aufzug, EBK, energetisch …) werden
-  aktuell nicht berücksichtigt. Verdict prüft nur Spannenposition + Mittel+10 %.
-  Phase 4.6 würde einen Spanneneinordnungs-Slider einführen.
+  Debug-Runde.
+- **Ungenutzt in der DB**: `berlin_mietspiegel_2024`, ihr Upsert-RPC und
+  `find_mietspiegel_2024_row`. Die Mietspiegel liegen als Code im Repo. Alte
+  Quellen blendet `SUPERSEDED` in `lib/data/sources.ts` aus.
+- **Alte Adressen**: `berlin_wohnlagen` enthält noch Adressen, die nur im
+  Katalog 2024 standen (Upsert löscht nicht). Erkennbar an `updated_at`.
+- **Regensburg, drei Teilgebiete**: Keilberg, Irl und Stadtamhof nördlich des
+  Kanals haben eigene Lagewerte ohne offene Grenzen → wir rechnen mit dem
+  höheren Wert und zeigen einen Hinweis.
 - **Keep-alive Runner-Allocation**: am 06.05.2026 einmal cancelled (GitHub-Runner-
   Pool-Glitch, kein Code-Bug). Gehärtet mit zweitem Slot um 18:17 UTC. Wenn
   beides an einem Tag failt → Supabase erst nach 7 Tagen ohne Ping pausiert.
@@ -87,90 +98,69 @@ OG-Bilder mit Karte, Vitest (45 Tests) + CI-Workflow
 
 ## Architektur-Überblick
 
-**Stack:** Next.js 16 (App Router) + TS · Tailwind v4 + shadcn/ui (base-ui-Variante)
-· Supabase Postgres+PostGIS (Frankfurt) · MapLibre GL JS · Recharts · Vercel
-· OpenFreeMap-Tiles · Nominatim-Geocoder · GitHub Actions (Keep-Alive).
+**Stack:** Next.js 16 (App Router) + TS · Tailwind v4 (eigene Komponenten,
+kein UI-Kit) · Motion · Supabase Postgres+PostGIS (Frankfurt) · MapLibre GL JS
+· Vercel · OpenFreeMap-Tiles · Photon-Geocoder · Vitest + Playwright · GitHub Actions.
+Charts sind handgeschriebenes SVG, bitte keine Chart-Bibliothek zurückholen.
 
 ```
 src/
 ├── app/
 │   ├── page.tsx                  # Landing (Zeitreise-Hero + Story-Sektionen)
-│   ├── karte/page.tsx            # Karte (Server, lädt districts via rpc)
-│   ├── bezirke/page.tsx          # Vergleich aller 12 Bezirke
-│   ├── opengraph-image.tsx       # Social Card mit echter Berlin-Karte
-│   ├── icon.svg · not-found.tsx
-│   ├── check/                    # Fairness-Check
-│   │   ├── page.tsx              # Server Component (+ Markt-Ø für Live-Vorschau)
-│   │   ├── check-form.tsx        # Client: Demo-Button, Live-Vorschau, Ergebnis
-│   │   ├── check-progress.tsx    # Schritt-Anzeige während der Server Action
-│   │   └── actions.ts            # "use server" + Zod
-│   ├── bezirk/[slug]/
-│   │   ├── page.tsx              # SEO-Bezirks-Seite (JSON-LD Place)
-│   │   └── opengraph-image.tsx   # next/og PNG pro Bezirk
-│   ├── quellen/page.tsx          # Datenquellen-Transparenz
-│   │                             # Landing: page.tsx zieht Stats/Quellen live
-│   │                             # aus der DB (keine hartkodierten Claims)
-│   ├── sitemap.ts                # Sitemap (16 URLs)
-│   └── robots.ts
+│   ├── karte/page.tsx            # Karte: server-gezeichnetes erstes Bild + RentMap
+│   ├── regensburg/               # Stadtseite (Raster, drei Niveaus, Mietspiegel-Labor)
+│   ├── bezirke/ · bezirk/[slug]/ # Berlin: Vergleich und SEO-Seiten
+│   ├── check/
+│   │   ├── actions.ts            # "use server": compareBerlin / compareRegensburg
+│   │   ├── check-form.tsx        # Städtewahl, Demo, Live-Vorschau
+│   │   ├── feature-fields.tsx    # Ausstattung je Stadt
+│   │   └── result-panel.tsx      # Urteil, Maßstäbe, Rechnung
+│   ├── quellen/page.tsx · opengraph-image.tsx · sitemap.ts · robots.ts
+│   └── api/
+│       ├── karte/[stadt]/        # statisches JSON: Grenzen + Werte der Karte
+│       └── adress-vorschlaege/   # Photon-Proxy
 ├── components/
-│   ├── site-header.tsx · site-nav.tsx · site-footer.tsx · logo.tsx
-│   ├── providers.tsx             # MotionConfig reducedMotion="user"
-│   ├── motion/                   # Reveal/Stagger (whileInView), CountUp
-│   ├── landing/                  # berlin-timelapse, yardstick-chart, pipeline, germany-locator
-│   ├── charts/                   # rent-lines-chart, ranking-bars, mini-charts (SVG)
-│   ├── ui/                       # shadcn: input, label (Rest durch eigene Komponenten ersetzt)
-│   └── map/                      # berlin-map(-inner), map-layers, map-panels, rent-history-chart
+│   ├── landing/ · charts/ · motion/ · ui/ (nur input, label)
+│   ├── regensburg/               # rent-grid (Server), grid-inspector, rent-levels, mietspiegel-lab
+│   └── map/                      # rent-map(-inner), map-poster, map-layers, map-panels
 └── lib/
-    ├── assess.ts                 # reine Bewertungslogik Markt + Mietspiegel (getestet)
-    ├── timeline.ts               # Zeitreihen, valueAt, Ranking, CAGR (getestet)
-    ├── svg-shapes.ts             # server-projizierte SVG-Pfade (Berlin, DE-Locator)
-    ├── og.tsx                    # OG-Card-Layout (Satori)
-    ├── use-media-query.ts
-    ├── slugs.ts                  # Berlin-Bezirks-Slugs (build-time-known)
-    ├── geocoding.ts              # Nominatim-Wrapper
-    ├── rent-color.ts             # geteilte Choropleth-Skala (MapLibre + SVG)
-    ├── geo-projection.ts         # Mercator + SVG-Pfade für die Hand-SVG-Karten
-    ├── data/germany-states.json  # 16 Bundesländer, vereinfacht (Eurostat NUTS)
-    ├── data/{districts,overview,fairness,crowdsourced,mietspiegel,sources}.ts
-    ├── data/{timeline,berlin,mietspiegel-example}.ts  # berlin.ts: React.cache-Bundle
+    ├── cities.ts                 # Städteverzeichnis: Grenzen, Wording, Demo, Links
+    ├── mietspiegel/              # berlin.ts, regensburg.ts + JSON, types.ts (RentReference)
+    ├── assess.ts                 # Urteile Markt + Mietspiegel (getestet)
+    ├── address-search.ts         # Photon: Vorschläge und Geocoding
+    ├── rent-color.ts             # Farbskalen: Angebot 6–21 €, gezahlt 6–13 €
+    ├── rent-grid.ts · projections.ts · geo-projection.ts · svg-shapes.ts · timeline.ts
+    ├── data/                     # DB-Zugriffe; city-map.ts (Karte), regensburg.ts/.json
     └── supabase/{browser,server,static,admin}.ts
 
-components/
-└── theme-toggle.tsx              # Hell/Dunkel; Klasse setzt Inline-Script im Layout
-
-scripts/ingest/                   # berlin-districts.ts, berlin-ortsteile.ts,
-                                  # berlin-ibb.ts, berlin-wohnlagen.ts,
-                                  # berlin-mietspiegel-2024.ts
-                                  # data/berlin-mietspiegel-2024.json (eingecheckt)
+scripts/ingest/                   # berlin-{districts,ortsteile,ibb,wohnlagen}, regensburg
+scripts/extract/                  # Mietspiegel-PDF → JSON, mit Plausibilitätsprüfung
+scripts/{drift-check,lighthouse,record-demo,screenshot}.mjs
+e2e/                              # Playwright: check, karte, seiten (inkl. axe)
 supabase/migrations/              # 0001..0016 (manuell im SQL Editor anwenden)
-scripts/build-germany-geometry.ts # einmalig: Eurostat NUTS → germany-states.json
-.github/workflows/keep-alive.yml  # Daily Ping + Heartbeat-Commit alle 30 Tage
-.github/workflows/auto-ingest.yml # Monatliche Re-Ingestion + täglicher Drift-Check
-.github/workflows/ci.yml          # Lint + Typecheck + Vitest bei jedem Push
+.github/workflows/                # ci, live (nach Deployment), auto-ingest, keep-alive
 ```
 
-**Tabellen:** `cities` · `districts` (MULTIPOLYGON, hierarchisch: 12 Bezirke +
-96 Ortsteile mit `parent_id` → Bezirk) · `data_sources` · `rent_data_points`
+**Tabellen:** `cities` · `districts` (MULTIPOLYGON, hierarchisch: Bezirke + Ortsteile mit
+`parent_id` → Bezirk; Regensburg: 18 Stadtbezirke + 37 Unterbezirke) · `data_sources` · `rent_data_points`
 (Long-Format pro source × district × period × metric, ausschließlich auf
 Bezirks-Granularität) · `crowdsourced_rents` (anonyme Opt-in-Submissions, RLS
 public-read nur für `status='approved'`) · `berlin_wohnlagen` (≈401k
-Adress-Punkte + Wohnlage, GiST-Index für KNN-Lookup) · `berlin_mietspiegel_2024`
-(163 Zeilen aus dem offiziellen Mietspiegel-PDF).
+Adress-Punkte + Wohnlage + West/Ost, GiST-Index für KNN-Lookup).
+Regensburg nutzt dieselben Tabellen (`city_id='regensburg'`, Zensus-Mieten als
+`nettokaltmiete_eur_per_sqm`).
 RLS aktiviert, public-read, Writes nur via admin-Client.
 
 **RPCs:** `upsert_city/district/rent_data_point` · `get_districts_geojson(city_id)`
 (GeoJSON, gefiltert auf `level='bezirk'` damit Heatmap die 12 Polygone behält
 + `rent_history`) · `find_district_by_point(city_id, lon, lat)` (`ST_Covers`
 bevorzugt Ortsteil-Treffer, liefert zusätzlich `parent_district_*`; Rent-Join
-läuft über den Parent-Bezirk) · `find_mietspiegel_2024_row(wohnlage, baujahr,
-sqm, west_ost)` (passende Tabellenzeile) · `get_districts_overview(city_id,
-tolerance)` (ST_Simplify-Geometrien + Median, ~30 KB statt ~1,2 MB — speist
-die server-gerenderte SVG-Heatmap auf der Landing) · `submit_crowdsourced_rent`
-(Service-Role-only, insert als pending) · `upsert_berlin_wohnlagen_batch`/
-`upsert_berlin_mietspiegel_2024_batch` (Bulk-Ingest via JSONB).
+läuft über den Parent-Bezirk) · `get_districts_overview(city_id, tolerance)`
+(ST_Simplify-Geometrien; speist die SVG-Karten und mit 10 m Toleranz auch
+`/api/karte/[stadt]`) · `submit_crowdsourced_rent` (Service-Role-only, insert
+als pending) · `upsert_berlin_wohnlagen_batch` (Bulk-Ingest via JSONB).
 
-**Rendering-Strategie:** Alle öffentlichen Seiten (`/`, `/karte`, `/quellen`,
-`/bezirk/[slug]`) sind statisch prerendert mit ISR (`revalidate` 1 h – 1 d).
+**Rendering-Strategie:** Alle öffentlichen Seiten und `/api/karte/[stadt]` sind statisch prerendert mit ISR (`revalidate` 1 h – 1 d).
 Voraussetzung dafür ist `lib/supabase/static.ts` — ein Client **ohne**
 `cookies()`, denn `cookies()` zwingt eine Route in dynamisches Rendering.
 Für Server Actions und alles Auth-abhängige weiterhin `lib/supabase/server.ts`.
@@ -218,7 +208,7 @@ Namen und lassen die Hausnummer folgen, Adress-Treffer schließen ab und
 liefern `lat`/`lon` als Hidden Fields mit — der Server spart den
 Geocode-Roundtrip und Tippfehler sind ausgeschlossen. Die Koordinaten kommen
 vom Client, werden also gegen Berlins Bounding-Box geprüft, sonst
-Fallback auf Nominatim.
+Fallback auf eine Photon-Suche mit dem getippten Text.
 
 **Plausibilitätsband für Beiträge.** `PLAUSIBLE_RENT_PER_SQM` (3–60 €/m²)
 in `lib/data/crowdsourced.ts` und dieselbe Prüfung in
@@ -284,13 +274,17 @@ npm run dev                       # Dev-Server (Turbopack), http://localhost:300
 npm run build                     # Production-Build (lokal vor Push verifizieren)
 npm run lint                      # ESLint
 npm run start                     # Production-Server (lokal nach build)
+npm test                          # Unit-Tests (Vitest)
+npm run test:e2e                  # Browser-Tests gegen Port 3100 (vorher build)
+npm run lighthouse                # Lighthouse auf der Live-Seite
+npm run drift-check               # gibt es neue Ausgaben der Quellen?
 
 # Ingestion (idempotent, brauchen .env.local mit SUPABASE_SECRET_KEY)
 npm run ingest:berlin-districts          # Geoportal Berlin → 12 Bezirke
 npm run ingest:berlin-ortsteile          # Geoportal Berlin → 96 Ortsteile (parent_id = Bezirk)
 npm run ingest:berlin-ibb                # IBB Wohnungsmarktbericht → 168 rent points
 npm run ingest:berlin-wohnlagen          # WFS → ≈401k Adressen mit Wohnlage (~min)
-npm run ingest:berlin-mietspiegel-2024   # JSON-Datei → 163 Mietspiegel-Zeilen
+npm run ingest:regensburg                # WFS + Zensus + BBSR (--dry-run zum Probieren)
 npm run ingest:all                       # alle 5 nacheinander (auto-ingest-Workflow)
 ```
 

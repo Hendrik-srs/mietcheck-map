@@ -281,6 +281,78 @@ Tests bei jedem Push).
 
 ---
 
+## Mietspiegel 2026, Regensburg, Messbarkeit (Dezember 2026) ✅
+
+**Anlass:** Drei Schritte für das Portfolio: Qualität messbar machen, README für
+den ersten Eindruck, zweite Stadt. Beim Prüfen der Datenlage fiel auf, dass
+Berlin seit dem 28.05.2026 einen neuen Mietspiegel hat und wir noch mit 2024
+verglichen.
+
+**Mietspiegel als Code statt Tabelle** (`src/lib/mietspiegel/`). Früher:
+JSON → DB-Tabelle → RPC. Jetzt: JSON im Repo + reine Funktion. Kein Roundtrip,
+keine Migration pro Ausgabe (die alte Tabelle trug das Jahr im Namen), und die
+Rechenbeispiele aus den Broschüren sind Unit-Tests. Beide Städte liefern
+dieselbe `RentReference` (Spanne, Vergleichsmiete, Rechenschritte, Hinweise).
+Die Tabelle `berlin_mietspiegel_2024` und ihr RPC liegen ungenutzt in der DB.
+
+- *Berlin:* 189 Zeilen; fünf Merkmalgruppen zu je ±20 % verschieben die
+  Vergleichsmiete innerhalb der Spanne (Orientierungshilfe, Abschnitt 11).
+- *Regensburg:* Basismiete nach Fläche, Prozentwerte werden **addiert** und
+  einmal angewendet, Spanne ±16 %. In drei Stadtbezirken gilt für einen kleinen
+  Teil ein anderer Lagewert, dessen Grenze nur als Bild existiert. Dort rechnen
+  wir mit dem höheren Wert und sagen es.
+- *Mietpreisbremse:* Neubau ab Baujahr 2015 wird nicht mehr als möglicher
+  Verstoß markiert (§ 556f BGB, Erstnutzung nach dem 01.10.2014).
+
+**Warum Regensburg und nicht Düsseldorf:** Düsseldorfs Mietspiegel stammt von
+Mieterverein und Haus & Grund, eine offene Lizenz ist nicht erkennbar.
+Regensburg hat einen amtlichen qualifizierten Mietspiegel, offene Grenzen
+(CC BY 4.0) und wie ganz Deutschland Zensus-Mieten im 100-m-Gitter.
+
+**Regensburgs Mieten** (`scripts/ingest/regensburg.ts`): Der Zensus kennt keine
+Stadtbezirke. Jede Zelle zählt zum Bezirk, in dem ihr Mittelpunkt liegt, der
+Bezirkswert ist das nach Wohnungen gewichtete Mittel. Die Projektionen (UTM 32,
+LAEA) sind in `lib/projections.ts` ausgeschrieben statt per Bibliothek.
+Gezahlte Mieten haben eine eigene Farbskala (6–13 €), weil sie mit Berliner
+Angebotsmieten nicht vergleichbar sind; jede Legende nennt die Zahlen.
+
+**Rasterkarte als SVG** (`lib/rent-grid.ts`): 2.065 `<rect>` wären 200 KB
+Markup. Stattdessen Linien der Länge null mit quadratischen Enden
+(`M12.3 45.6h0`), je Farbe ein Pfad.
+
+**Performance (Lighthouse, Handy, vorher → nachher, lokal gemessen):**
+Startseite 84 → 100, Karte 63 → 94.
+- *LCP:* Text, der mit `opacity: 0` startet, zählt nicht als gezeichnet. Der
+  Hero gleitet jetzt nur noch (`animate-rise`). LCP der Startseite 4,5 s → 1,2 s.
+- *Kartendaten:* steckten im HTML von `/karte` und wurden von jeder Seite per
+  Link-Prefetch mitgeladen (250 KB). Jetzt `/api/karte/[stadt]`, statisch,
+  vereinfacht auf 10 m, 18 KB.
+- *Erstes Bild:* `map-poster.tsx` zeichnet Deutschland auf dem Server exakt
+  dort, wo MapLibre es zeigen wird, und blendet dann über.
+- *Zeitreise:* `paint()` schreibt direkt ins DOM, React rendert einmal pro Jahr.
+  Die Karte hält statt des Zooms nur noch „Bezirke sichtbar ja/nein“ im State.
+
+**Drift-Check** (`scripts/drift-check.mjs`): Die alte Fassung probte geratene
+PDF-Adressen, die nie existierten — auch nicht für die Ausgabe, die wir schon
+nutzten. Regel seitdem: Eine Prüfung, die ihren bekannten Positivfall nicht
+findet, ist kaputt und muss rot werden.
+
+**Live-Tests** (`.github/workflows/live.yml`): starten auf `deployment_status`
+von Vercel und laufen gegen die öffentliche Seite. Vorteil gegenüber einem
+Build in der CI: echte Datenbank, echtes CDN, keine Zugangsdaten.
+
+**Gotchas:**
+- `count: "exact"` auf 400k Zeilen läuft in den Statement-Timeout, während der
+  Ingest schreibt, und reißt den Seitenaufbau mit. Jetzt `planned` + abrunden.
+- React 19 setzt unkontrollierte Felder nach einer Form-Action zurück; die
+  Merkmal-Felder sind deshalb kontrolliert.
+- Lighthouse-Einzelläufe streuen stark (54 und 84 auf derselben Seite). Immer
+  den Median mehrerer Läufe nehmen.
+- Tailwind v4: `--text-color-*` trennt Textfarbe von Füllfarbe. So ist
+  `bg-ember` kräftig und `text-ember` trotzdem lesbar (≥ 4,5:1).
+
+---
+
 ## Keep-Alive-Infrastruktur ✅
 
 **Was**

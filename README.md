@@ -1,184 +1,191 @@
 # MietCheck Map
 
-> **Ist deine Berliner Miete fair?** Interaktive Mietkarte und adressgenauer
-> Fairness-Check gegen den amtlichen Mietspiegel — gebaut ausschließlich aus
-> offiziellen, frei lizenzierten Quellen. Kein Scraping, jeder Wert belegt.
+**English** · [Deutsch](README.de.md)
 
-**Live:** [mietcheck-map.vercel.app](https://mietcheck-map.vercel.app)
+> **Is your rent fair?** Type in an address in Berlin or Regensburg and see how the
+> rent compares with the official rent index and the market. Built only from official,
+> openly licensed data — no scraping, every figure linked to its source.
+
+**Live:** [mietcheck-map.vercel.app](https://mietcheck-map.vercel.app) (in German) ·
+[Video, 35 s](docs/demo.mp4)
 
 [![CI](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/ci.yml/badge.svg)](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/ci.yml)
+[![Live tests](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/live.yml/badge.svg)](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/live.yml)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)](https://www.typescriptlang.org/)
 [![PostGIS](https://img.shields.io/badge/Supabase-Postgres%20%2B%20PostGIS-3ECF8E)](https://supabase.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-![Startseite mit animierter Zeitreise der Berliner Angebotsmieten 2012–2025](docs/screenshots/landing.jpg)
+![Demo: Berlin's rents from 2012 to 2025, the rent check, the interactive map and Regensburg's 100 m grid](docs/demo.gif)
 
----
+## What it does
 
-## Was die App kann
+A German *Mietspiegel* is a city's official index of customary rents. It decides
+whether a landlord may raise a rent, and how much a new lease may cost under the
+*Mietpreisbremse* (rent cap). It is also a PDF full of tables. MietCheck does the
+lookup for you.
 
 | | |
 |---|---|
-| **Zeitreise 2012–2025** | Animierte Choropleth-Karte: alle 12 Bezirke morphen entlang einer gemeinsamen Farbskala, während Jahr und Mittelwert hochzählen. Scrubbar, per Tastatur bedienbar, respektiert *reduced motion*. |
-| **Fairness-Check** | Adresse tippen (Type-ahead), Fläche und Kaltmiete eintragen → Bezirk, Ortsteil und **amtliche Wohnlage** werden per PostGIS bestimmt, die passende **Mietspiegel-2024-Zeile** gesucht und das Ergebnis gegen Mittelwert + 10 % (Mietpreisbremse) und Marktmedian eingeordnet. Mit „Beispiel ausfüllen“ in einem Klick ausprobierbar. |
-| **Interaktive Karte** | MapLibre GL mit zwei Detailstufen (Bundesländer → Bezirke), Zeitregler mit GPU-seitigem Farb-Morphing, Ranking-Leiste als *bar chart race*, Hover-Tooltips und nicht-modalem Detailpanel (Desktop seitlich, mobil als Bottom-Sheet mit Swipe-to-close). |
-| **Bezirksseiten** | 12 statisch generierte SEO-Seiten mit Verlauf, Rang, berechneten Trend-Fakten, Datentabelle, JSON-LD (`Place`, `Dataset`, `BreadcrumbList`) und dynamischem Open-Graph-Bild. |
-| **Transparenz** | `/quellen` listet jede Quelle direkt aus der Datenbank — mit Lizenz, Bezugsdatum und Link zur Originalveröffentlichung. |
+| **Rent check** | Address, floor area and rent in; verdict out. The app finds the district and official location class, applies the 2026 Mietspiegel — optionally with the flat's features — and shows every step of the calculation. One click fills in an example. |
+| **Berlin, 2012–2025** | Animated timeline of asking rents in all 12 districts, with a ranking that re-sorts itself as the years pass, and a page per district. |
+| **Regensburg, 100 m grid** | What tenants actually pay, drawn from 2,065 census cells, plus the rent index as an interactive model with sliders. |
+| **Interactive map** | From a view of Germany down to single districts, with timeline, ranking, tooltips and a detail panel that becomes a bottom sheet on phones. |
+| **Sources** | Every dataset with licence, reference date and link, listed straight from the database. |
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/karte.jpg" alt="Interaktive Karte mit Ranking und Detailpanel" /></td>
-    <td><img src="docs/screenshots/check.jpg" alt="Ergebnis des Fairness-Checks" /></td>
+    <td><img src="docs/screenshots/regensburg.jpg" alt="Regensburg page in dark mode with the census grid" /></td>
+    <td><img src="docs/screenshots/check.jpg" alt="Result of the rent check" /></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/entwicklung.jpg" alt="Mietentwicklung aller Bezirke mit Ranking" /></td>
-    <td><img src="docs/screenshots/bezirk-dark.jpg" alt="Bezirksseite im Dark Mode" /></td>
+    <td><img src="docs/screenshots/karte.jpg" alt="Interactive map with ranking and detail panel" /></td>
+    <td><img src="docs/screenshots/labor.jpg" alt="Interactive rent index model with sliders" /></td>
   </tr>
 </table>
 
-## Technische Highlights
+## Engineering notes
 
-- **Geodaten-Pipeline ohne Server:** TypeScript-Ingestion (XLSX, WFS, PDF→JSON)
-  läuft monatlich als GitHub Action; ein täglicher *Drift-Check* erkennt neue
-  Ausgaben der Quellen und öffnet automatisch ein Issue. Alle Läufe sind
-  idempotent.
-- **PostGIS statt Client-Rechnerei:** Punkt-in-Polygon (`ST_Covers`) mit
-  Vorrang für Ortsteile, KNN-Suche über einen GiST-Index für die nächste von
-  **401.095** klassifizierten Adressen, `ST_SimplifyPreserveTopology` für die
-  Übersichtsgeometrie — **~30 KB statt 1,2 MB**.
-- **Statisch zuerst:** Alle öffentlichen Seiten werden vorgerendert und per ISR
-  aktualisiert; der Datenbank-Client ohne Cookies hält Routen statisch. Ein
-  Seitenaufruf trifft nie die Datenbank.
-- **Animation ohne Re-Renders:** Die Karten-Zeitreise schreibt interpolierte
-  Werte pro Frame in MapLibre-*feature state* — die GPU färbt um, das GeoJSON
-  wird nie neu hochgeladen. Hand-gezeichnete SVG-Charts (kein D3) zeichnen
-  sich beim Scrollen selbst.
-- **Server-projizierte Karten:** Web-Mercator-Projektion läuft auf dem Server;
-  der Browser bekommt fertige SVG-Pfade statt GeoJSON und Projektionscode.
-- **Privacy by design:** Adressvorschläge laufen über einen eigenen Route
-  Handler — IP und halbe Eingaben erreichen keinen Dritten. Gespeichert wird
-  keine Adresse; der optionale anonyme Beitrag wird serverseitig auf
-  Plausibilität geprüft (3–60 €/m², auch in der RPC) und erst nach Sichtung
-  sichtbar.
-- **Getestete Kernlogik:** Die Bewertungsregeln sind reine Funktionen ohne I/O
-  und mit **45 Unit-Tests** abgedeckt — die Tests fanden u. a. einen
-  Gleitkomma-Fehler an der ±5-%-Grenze. CI prüft Lint, Typen und Tests bei
-  jedem Push.
-- **Barrierearm:** Tastaturbedienbare Karten und Comboboxen (ARIA-Pattern),
-  Skip-Link, `prefers-reduced-motion`, Hell/Dunkel ohne Flash.
+**Two cities, two methods, one interface.** Berlin publishes a table (location × age ×
+size, 189 rows), Regensburg a regression model (base rent plus percentages). Both are
+pure functions that return the same `RentReference`, so scoring and result page know
+nothing about the city. The tests reproduce the worked examples printed in both
+publications to the cent.
 
-## Architektur
+**PDF tables that can't go wrong silently.** Scripts extract the tables and refuse to
+write a result with a missing row, a gap between size classes or a mean outside its
+range. The output is checked in, so every changed number shows up in a diff.
+
+**Checks that check themselves.** A daily job looks for new editions of the sources. Its
+first version guessed URLs, got a 404 every day and reported "nothing new" while Berlin
+replaced its Mietspiegel. Now each probe must first find the edition already in use, and
+fails loudly if it can't.
+
+**PostGIS where it belongs.** Point-in-polygon for the district, nearest neighbour over a
+GiST index for the closest of more than 400,000 classified addresses, topology-preserving
+simplification for the map.
+
+**Small payloads.** The map's data for Berlin went from 250 KB inside the page to an
+18 KB static file. The 2,065 census cells are one SVG: zero-length lines with square
+caps, grouped by colour, instead of 2,065 `<rect>`s.
+
+**Animation without re-rendering.** The map timeline writes interpolated values into
+MapLibre feature state and the GPU recolours; the hero animation paints its SVG directly.
+React renders once per year, not once per frame.
+
+**Static first.** Every page and the map data are prerendered and refreshed in the
+background. Only the check itself and the address search run on demand.
+
+**Privacy by design.** The address search runs through the app's own server, so a
+visitor's IP never reaches the geocoder. Addresses are not stored.
+
+### Quality
+
+| | |
+|---|---|
+| Unit tests | 68 (Vitest): scoring rules, both rent indices, projections, timeline |
+| Browser tests | 35 scenarios on desktop, 31 of them also on a phone (Playwright) |
+| Accessibility | every page scanned for WCAG 2.1 AA in light and dark (axe) |
+| Lighthouse (phone) | 100 for accessibility, best practices and SEO on every page; performance 92–99, on the WebGL map 63 |
+
+Measured on 7 December 2026 as the median of three runs on GitHub's machines. They have
+no GPU, which is what holds the map back there.
+
+Lighthouse and browser tests run against the deployed site as soon as Vercel reports a
+new version: [latest runs](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/live.yml).
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Q[Offizielle Quellen]
-    IBB[IBB Wohnungsmarktbericht<br/>XLSX]
-    MS[Mietspiegel 2024<br/>PDF → JSON]
-    GEO[Geoportal Berlin<br/>WFS · GeoJSON]
-    EU[Eurostat NUTS]
+  subgraph Q[Official sources]
+    MS[Rent indices 2026<br/>PDF]
+    WFS[City geodata<br/>WFS]
+    ZEN[Census 2022<br/>100 m grid]
+    XLS[IBB · BBSR<br/>XLSX]
   end
   subgraph GA[GitHub Actions]
-    ING[TypeScript-Ingestion<br/>monatlich · idempotent]
-    DRIFT[Drift-Check<br/>täglich]
+    ING[Import<br/>monthly · idempotent]
+    DRIFT[New editions?<br/>daily]
+    LIVE[Browser tests + Lighthouse<br/>after each deployment]
   end
-  subgraph DB[Supabase · Postgres + PostGIS]
-    T[(Bezirke · Ortsteile<br/>Mietreihen · Wohnlagen<br/>Mietspiegel)]
-    RPC[RPCs<br/>ST_Covers · KNN · ST_Simplify]
+  DB[(Supabase<br/>Postgres + PostGIS)]
+  subgraph V[Next.js 16 on Vercel]
+    SSG[Static pages + ISR]
+    GEO[Map data<br/>static JSON]
+    SA[Rent check<br/>Server Action + Zod]
+    PX[Address search<br/>proxy]
   end
-  subgraph V[Next.js 16 auf Vercel]
-    SSG[Seiten · SSG + ISR]
-    SA[Server Action<br/>Fairness-Check + Zod]
-    PX[Route Handler<br/>Adress-Proxy]
-    OG[next/og<br/>Social Cards]
-  end
-  Q --> ING --> T
-  DRIFT -. neue Ausgabe .-> Q
-  T --> RPC --> SSG
-  RPC --> SA
-  RPC --> OG
-  PX --> PH[(Photon Geocoder)]
+  WFS & ZEN & XLS --> ING --> DB
+  MS -- extraction scripts --> CODE[Typed data in the repo] --> SA
+  DRIFT -. watches .-> Q
+  DB --> SSG & GEO & SA
+  PX --> PH[(Photon geocoder)]
+  V --> LIVE
 ```
 
-## Tech-Stack
+**Stack:** Next.js 16 (App Router, Server Components, Server Actions) · React 19 ·
+TypeScript · Tailwind CSS 4 · Motion · MapLibre GL · Supabase (Postgres, PostGIS, RLS) ·
+Zod · Vitest · Playwright · GitHub Actions · Vercel. Running costs: none.
 
-**Frontend** Next.js 16 (App Router, Server Components, Server Actions) ·
-React 19 + React Compiler · TypeScript · Tailwind CSS v4 · Motion ·
-MapLibre GL / react-map-gl · Recharts
-**Daten** Supabase (Postgres, PostGIS, Row Level Security, RPCs) · Zod
-**Infrastruktur** Vercel (ISR, OG-Images) · GitHub Actions (CI, Ingestion,
-Drift-Check, Keep-Alive) · OpenFreeMap-Tiles · Photon/Nominatim
-**Qualität** Vitest · ESLint (inkl. React-Compiler-Regeln) · strikte Typen
+## Data sources
 
-## Datenquellen
-
-| Quelle | Inhalt | Lizenz |
+| Source | Content | Licence |
 |---|---|---|
-| IBB Wohnungsmarktbericht 2025 | Angebotsmieten-Median je Bezirk, 2012–2025 | CC BY 4.0 |
-| Berliner Mietspiegel 2024 | 163 Tabellenfelder (Spanne, Mittelwert) | amtliches Werk, § 5 UrhG |
-| Wohnlagen zum Mietspiegel 2024 | 401.095 Adressen mit Wohnlage | dl-de-zero-2.0 |
-| Geoportal Berlin | 12 Bezirke, 96 Ortsteile | Nutzungsbedingungen Geoportal Berlin |
-| Eurostat GISCO NUTS 2024 | Bundesländer-Geometrien | frei mit Quellenangabe, © EuroGeographics |
+| Berliner Mietspiegel 2026 | 189 table rows and the guide for rating features | official work, § 5 UrhG |
+| Mietspiegel Regensburg 2026 | regression model, 8 tables | official work, § 5 UrhG |
+| Location classes, Berlin 2026 | 400,505 addresses | dl-de/zero-2-0 |
+| IBB Wohnungsmarktbericht 2025 | median asking rents per district, 2012–2025 | CC BY 4.0 |
+| Census 2022 | net rents and number of flats, 100 m grid | dl-de/by-2-0 |
+| Deutschlandatlas (BBSR) | asking rents per county | reuse with attribution |
+| City of Regensburg | 18 districts, 37 sub-districts | CC BY 4.0 |
+| Geoportal Berlin | 12 districts, 96 localities | Geoportal Berlin terms of use |
+| Eurostat GISCO | outlines of the federal states | attribution, © EuroGeographics |
 
-Alle Quellen mit Stand und Link: [`/quellen`](https://mietcheck-map.vercel.app/quellen).
-
-## Lokal starten
+## Run it locally
 
 ```bash
 git clone https://github.com/Hendrik-srs/mietcheck-map.git
 cd mietcheck-map
 npm install
-cp .env.example .env.local   # Supabase-URL und Keys eintragen
+cp .env.example .env.local   # add your Supabase URL and keys
 npm run dev                  # http://localhost:3000
 ```
 
-Das Schema liegt in `supabase/migrations/` (chronologisch im SQL-Editor
-anwenden), danach füllt `npm run ingest:all` die Datenbank.
+Apply the migrations in `supabase/migrations/` in order, then fill the database with
+`npm run ingest:all`.
 
-| Befehl | |
+| Command | |
 |---|---|
-| `npm run dev` | Dev-Server (Turbopack) |
-| `npm run build` | Production-Build |
-| `npm test` | Unit-Tests (Vitest) |
-| `npm run lint` · `npm run typecheck` | Statische Prüfungen |
-| `npm run ingest:all` | Alle Quellen neu einlesen (idempotent) |
-
-## Projektstruktur
+| `npm test` | unit tests |
+| `npm run build && npm run test:e2e` | browser tests against a production build |
+| `npm run lighthouse` | Lighthouse on the live site |
+| `npm run lint` · `npm run typecheck` | static checks |
+| `npm run drift-check` | look for new editions of the sources |
+| `node scripts/record-demo.mjs` | record the clip above |
 
 ```
 src/
-├── app/                 Routen: /, /karte, /check, /bezirke, /bezirk/[slug], /quellen
-│   ├── check/           Formular, Server Action (Zod), Adress-Combobox
-│   └── api/             Adress-Proxy (Photon)
-├── components/
-│   ├── landing/         Zeitreise-Hero, Erklärgrafik, Pipeline
-│   ├── map/             MapLibre-Karte, Layer-Styles, Panels
-│   ├── charts/          SVG-Charts: Linien, Ranking, Sparklines
-│   └── motion/          Scroll-Reveals, Count-up
+├── app/                  routes: /, /check, /karte, /regensburg, /bezirke, /bezirk/[slug], /quellen
+├── components/           landing, map, charts, regensburg, motion
 └── lib/
-    ├── assess.ts        Reine Bewertungslogik (getestet)
-    ├── timeline.ts      Zeitreihen, Interpolation, Ranking (getestet)
-    ├── geo-projection.ts Mercator + SVG-Pfade (getestet)
-    └── data/            Datenbank-Zugriffe
-scripts/ingest/          Ingestion-Pipelines
-supabase/migrations/     Schema, RLS, RPCs
+    ├── cities.ts         everything that differs between cities
+    ├── mietspiegel/      the two rent indices as data and pure functions
+    ├── assess.ts         verdicts
+    └── data/             database access
+scripts/                  import, PDF extraction, drift check, Lighthouse, demo recording
+e2e/                      browser tests
+supabase/migrations/      schema, row level security, RPCs
 ```
 
-## Roadmap
+Design decisions and dead ends are written down in
+[docs/BUILD_EXPLANATION.md](docs/BUILD_EXPLANATION.md), next steps in
+[docs/ROADMAP.md](docs/ROADMAP.md) (both in German).
 
-- München, Hamburg und Köln mit eigenen Mietspiegeln
-- Anonyme Community-Mieten in Karte und Ergebnis, sobald genug Volumen da ist
-- Sondermerkmale (Ausstattung, Energie) als Spanneneinordnung im Check
+## Disclaimer
 
-Details: [`docs/ROADMAP.md`](docs/ROADMAP.md) · Entscheidungen und Aufbau:
-[`docs/BUILD_EXPLANATION.md`](docs/BUILD_EXPLANATION.md)
+MietCheck gives orientation based on official data. It is not legal advice.
 
-## Hinweis
+## Licence
 
-MietCheck Map ersetzt keine Rechtsberatung. Ob eine Miete zulässig ist, hängt
-zusätzlich von Ausstattung, Modernisierungen und Ausnahmen der
-Mietpreisbremse ab.
-
-## Lizenz
-
-[MIT](LICENSE) — Datenquellen unter ihren jeweiligen Lizenzen (siehe oben).
+[MIT](LICENSE) for the code. The data is subject to the licences listed above.

@@ -19,16 +19,15 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
   bei den 12 Bezirken bleibt
 - ✅ `/check` zeigt zusätzliche "Ortsteil"-Zeile in den Eingabe-Details
 
-### Schritt 2.2b — Mietspiegel 2024 ingestieren *(live ✅)*
-- ✅ Berliner Mietspiegel 2024 als zusätzliche Quelle (163 Tabellenzeilen,
-  gemeinfrei nach §5 UrhG, eingecheckt als JSON)
-- ✅ Wohnlagen-Adress-Lookup aus dem Geoportal-WFS (≈401k Adressen,
-  dl-de-zero-2.0)
-- ✅ `find_mietspiegel_2024_row(wohnlage, baujahr, sqm, west_ost)` RPC
-- ✅ `/check` zeigt zusätzlich Mietspiegel-Spanne mit Position der Miete +
-  Mietpreisbremsen-Hinweis ab Mittelwert + 10 %
-- West/Ost-Sonderfall (1973–1990) wird konservativ pro Bezirk inferiert
-  (Straßenverzeichnis aus Amtsblatt nicht maschinenlesbar — out-of-scope MVP)
+### Schritt 2.2b — Berliner Mietspiegel *(live ✅, seit Dez. 2026 Ausgabe 2026)*
+- ✅ 189 Tabellenzeilen aus dem amtlichen PDF, per Skript ausgelesen
+  (`scripts/extract/berlin-mietspiegel.ts`) und eingecheckt
+- ✅ Wohnlagen-Adressen aus dem Geoportal-WFS (400.505, dl-de-zero-2.0)
+- ✅ West/Ost für Baujahre 1973–1990 aus dem Adresskatalog statt Schätzung
+  je Bezirk
+- Optional: Adressen löschen, die nur im Katalog 2024 standen (die alten
+  Zeilen bleiben beim Upsert liegen; betrifft nur Häuser, die es im Katalog
+  2026 nicht mehr gibt)
 
 ### Schritt 2.3 — Destatis-Trend-Daten *(optional)*
 - Destatis GENESIS-API: Verbraucherpreisindex Wohnen, monatlich
@@ -38,8 +37,9 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
 ### Schritt 2.4 — Auto-Ingestion via GitHub Actions *(live ✅)*
 - ✅ `auto-ingest.yml` — monatlich am 4. um 02:30 UTC läuft `npm run ingest:all`
   (Districts, Wohnlagen, IBB, Mietspiegel). Idempotent, partielle Erfolge ok
-- ✅ Daily Drift-Check: probt IBB-2026/27/28 + Mietspiegel-2026/27/28 PDF-URLs.
-  Bei 200 OK → öffnet GitHub-Issue "neue Quelle verfügbar" (max. 1 offen)
+- ✅ Täglicher Drift-Check (`scripts/drift-check.mjs`): fragt Berliner
+  Datenregister, IBB und Regensburg nach neueren Ausgaben. Jede Prüfung muss
+  zuerst die genutzte Ausgabe finden, sonst schlägt der Lauf fehl
 - ✅ Failure-Mode: Job-Failure öffnet automatisch Issue mit Run-URL — kein
   externer Service, keine Kosten
 - ✅ Manuell triggerbar via workflow_dispatch (Ingest oder Drift-Check)
@@ -56,10 +56,8 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
 - ~~**Mobile-Bottom-Sheet**~~ ✅ — eigenes nicht-modales Panel, mobil als
   Bottom-Sheet mit Swipe-to-close (Dezember 2026)
 
-### Schritt 3.5 — Stadt-Wechsel-UI
-- Header bekommt Dropdown / Tabs für Stadt-Auswahl
-- City-spezifische Routen `/karte?stadt=muenchen`
-- Erst sinnvoll **nachdem** Phase 6 läuft (sonst nur Berlin auswählbar)
+### Schritt 3.5 — Stadt-Wechsel-UI *(live ✅)*
+- ✅ Städte-Menü auf der Karte, Umschalter im Check, `?stadt=regensburg`
 
 ---
 
@@ -111,17 +109,31 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
 
 ---
 
-## Phase 6 — Multi-City-Erweiterung
+## Phase 6 — Weitere Städte
 
-**Ziel:** München, Hamburg, Köln dazu.
+**Live:** Berlin, Regensburg (Dez. 2026).
 
-- Pro Stadt: Geometrien (Open-Data der jeweiligen Stadt) + Mietspiegel
-  + lokale Statistik-Quellen
-- Stadt-Auswahl im Header funktional machen (Phase 3.5)
-- City-spezifische Routen / Query-Parameter
-- Lessons-Learned aus Berlin: pro Stadt 1–2 Tage Aufwand wenn Pipeline steht
-- Reihenfolge-Vorschlag: München (Mietspiegel sehr gut dokumentiert) →
-  Hamburg → Köln
+**Was eine neue Stadt braucht** (Muster: Regensburg):
+1. Eintrag in `src/lib/cities.ts`
+2. Mietspiegel-Modul in `src/lib/mietspiegel/`, das eine `RentReference`
+   liefert, samt Test gegen die Rechenbeispiele der Broschüre
+3. Ingest-Skript für Grenzen und Mieten; der Zensus (100-m-Gitter) und die
+   BBSR-Angebotsmieten gibt es bundesweit, `scripts/ingest/regensburg.ts`
+   lässt sich dafür verallgemeinern
+4. Vergleichsfunktion in `src/app/check/actions.ts`, Merkmalfelder in
+   `feature-fields.tsx`, Metrik in `map-panels.tsx`
+
+**Datenlage (geprüft Dez. 2026):**
+
+| Stadt | Mietspiegel | Offene Punkte |
+|---|---|---|
+| Hamburg | Mietenspiegel 2025, städtisch, Tabelle wie Berlin | Wohnlagenverzeichnis: Lizenz und maschinenlesbares Format klären |
+| München | städtisch | Lage steckt im Online-Rechner; offene Daten dazu klären |
+| Köln | nicht geprüft | Herausgeber und Lizenz klären |
+| Düsseldorf | **von Mieterverein und Haus & Grund**, keine offene Lizenz erkennbar | verworfen |
+
+Angebotsmieten je Bezirk als offene Zeitreihe haben wir nur für Berlin
+gefunden (IBB).
 
 ---
 
@@ -148,8 +160,8 @@ In Reihenfolge der Realisierbarkeit:
 
 (Quelle: [`../CLAUDE.md`](../CLAUDE.md) Status-Sektion)
 
-1. **Phase 6** — München/Hamburg/Köln
-2. **Phase 3.5** — Stadt-Wechsel-UI (mit Phase 6)
-3. **Phase 4.5+** — Crowdsourced-Mieten in Karte/Verdict, sobald Volumen da
-4. **Phase 4.6 (optional)** — Sondermerkmale-Slider im Mietspiegel-Vergleich
-5. **Phase 7** — Monetarisierung (PDF-Report, Affiliate, API-Access)
+1. **Phase 6** — nächste Stadt (Hamburg zuerst, Datenlage siehe oben)
+2. **Phase 4.5+** — Crowdsourced-Mieten in Karte/Verdict, sobald Volumen da
+3. **Zensus-Raster auch für Berlin** — gleiche Quelle, aber rund 15-mal so
+   viele Zellen; bräuchte Kacheln statt eines SVG
+4. **Phase 7** — Monetarisierung (PDF-Report, Affiliate, API-Access)
