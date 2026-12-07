@@ -12,17 +12,17 @@ const STAGES = [
   {
     icon: FileSpreadsheet,
     title: "Offizielle Quellen",
-    lines: ["IBB-Marktbericht (XLSX)", "Mietspiegel 2024 (PDF → JSON)", "Geoportal Berlin (WFS)", "Eurostat NUTS"],
+    lines: ["IBB-Marktbericht (XLSX)", "Mietspiegel 2026 (PDF → JSON)", "Zensus 2022 (100-m-Gitter)", "Geoportale (WFS)"],
   },
   {
     icon: Workflow,
     title: "Ingestion",
-    lines: ["TypeScript-Pipelines, idempotent", "GitHub Actions, monatlich", "Täglicher Drift-Check auf neue Ausgaben"],
+    lines: ["TypeScript-Pipelines, idempotent", "GitHub Actions, monatlich", "Täglicher Check auf neue Ausgaben"],
   },
   {
     icon: Database,
     title: "PostGIS",
-    lines: ["Punkt-in-Polygon (ST_Covers)", "KNN-Suche über 401 k Adressen", "Row Level Security"],
+    lines: ["Punkt-in-Polygon (ST_Covers)", "KNN-Suche über 400 k Adressen", "Row Level Security"],
   },
   {
     icon: Globe2,

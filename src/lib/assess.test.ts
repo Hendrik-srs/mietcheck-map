@@ -1,22 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  assessFairness,
-  assessMietspiegel,
-  inferWestOstFromBezirk,
-  type MietspiegelRow,
-} from "./assess";
+import { assessFairness, assessMietspiegel } from "./assess";
+import type { RentReference } from "./mietspiegel/types";
 
-const row: MietspiegelRow = {
-  zeileNr: 73,
-  wohnlage: "mittel",
-  baualterLabel: "1965 bis 1972",
-  sizeSqmLabel: "ab 45 m²",
-  westOst: null,
-  valueLowerEurPerSqm: 5.36,
-  valueMedianEurPerSqm: 6.13,
-  valueUpperEurPerSqm: 8.41,
-  sampleTooSmall: false,
+const reference: RentReference = {
+  edition: "Testspiegel",
+  lower: 5.36,
+  mean: 6.13,
+  upper: 8.41,
+  local: 6.13,
+  basis: "ab 45 m², Baujahr 1965 bis 1972, mittlere Wohnlage",
+  locator: "Zeile 89",
+  steps: [],
+  notes: [],
 };
 
 describe("assessFairness (market comparison)", () => {
@@ -44,46 +40,51 @@ describe("assessFairness (market comparison)", () => {
 });
 
 describe("assessMietspiegel (legal yardstick)", () => {
-  const at = (eurPerSqm: number) => assessMietspiegel(eurPerSqm * 100, 100, row);
+  const at = (eurPerSqm: number, year = 1970) =>
+    assessMietspiegel(eurPerSqm * 100, 100, reference, year);
 
-  it("uses mean + 10 % as the Mietpreisbremse line", () => {
-    expect(at(6).mietpreisbremseLimitEurPerSqm).toBeCloseTo(6.743);
+  it("uses the customary rent + 10 % as the ceiling", () => {
+    expect(at(6).limit).toBeCloseTo(6.743);
   });
 
   it.each([
     [5.0, "unter_spanne", false],
-    [5.6, "in_spanne_unten", false],
-    [6.2, "in_spanne_mitte", false],
-    [6.6, "in_spanne_oben", false],
+    [5.6, "unter_vergleichsmiete", false],
+    [6.0, "ortsueblich", false],
+    [6.2, "ortsueblich", false],
+    [6.6, "ueber_vergleichsmiete", false],
     [7.5, "ueber_mietpreisbremse", true],
     [9.0, "ueber_spanne", true],
-  ] as const)("%f €/m² → %s", (price, verdict, violation) => {
+  ] as const)("%f €/m² → %s", (price, verdict, exceeds) => {
     const a = at(price);
     expect(a.verdict).toBe(verdict);
-    expect(a.potentialMietpreisbremseViolation).toBe(violation);
+    expect(a.exceedsRentCap).toBe(exceeds);
   });
 
-  it("measures deviation against the mean, per month and year", () => {
-    const a = assessMietspiegel(850, 62, row);
-    expect(a.deviationFromMedianEurPerSqm).toBeCloseTo(850 / 62 - 6.13);
-    expect(a.yearlyDeviationFromMedian).toBeCloseTo(a.monthlyDeviationFromMedian * 12);
+  it("does not flag a rent of exactly + 10 %", () => {
+    const round = { ...reference, local: 10, mean: 10, lower: 8, upper: 14 };
+    expect(assessMietspiegel(1100, 100, round, 1970).exceedsRentCap).toBe(false);
+    expect(assessMietspiegel(1101, 100, round, 1970).exceedsRentCap).toBe(true);
   });
 
-  it("lets 'above range' win over 'above +10 %' when both apply", () => {
-    const narrow = { ...row, valueUpperEurPerSqm: 6.5 };
-    expect(assessMietspiegel(700, 100, narrow).verdict).toBe("ueber_spanne");
+  it("exempts buildings first used after October 2014 from the rent cap", () => {
+    expect(at(7.5, 2014).exceedsRentCap).toBe(true);
+    expect(at(7.5, 2015).exceedsRentCap).toBe(false);
+    expect(at(7.5, 2015).newBuildExempt).toBe(true);
+    expect(at(7.5, 2015).verdict).toBe("ueber_vergleichsmiete");
+    // Above the range stays above the range, exemption or not.
+    expect(at(9, 2020).verdict).toBe("ueber_spanne");
   });
-});
 
-describe("inferWestOstFromBezirk", () => {
-  it.each([
-    ["Pankow", "ost"],
-    ["Treptow-Köpenick", "ost"],
-    ["Friedrichshain-Kreuzberg", "ost"],
-    ["Neukölln", "west"],
-    ["Spandau", "west"],
-    ["  lichtenberg ", "ost"],
-  ])("%s → %s", (name, expected) => {
-    expect(inferWestOstFromBezirk(name)).toBe(expected);
+  it("measures against the flat's own comparative rent, not the row's mean", () => {
+    const wellEquipped = { ...reference, local: 7.5 };
+    expect(assessMietspiegel(750, 100, wellEquipped, 1970).verdict).toBe("ortsueblich");
+    expect(assessMietspiegel(750, 100, reference, 1970).verdict).toBe("ueber_mietpreisbremse");
+  });
+
+  it("reports the deviation per month and year", () => {
+    const a = assessMietspiegel(850, 62, reference, 1965);
+    expect(a.deviation).toBeCloseTo(850 / 62 - 6.13);
+    expect(a.yearlyDeviation).toBeCloseTo(a.monthlyDeviation * 12);
   });
 });

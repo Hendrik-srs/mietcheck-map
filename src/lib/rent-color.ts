@@ -24,10 +24,31 @@ export const RENT_STOPS: Array<[number, string]> = [
 /** Fill for districts without any rent observation yet. */
 export const RENT_NO_DATA_COLOR = "#cbd5e1";
 
-export const RENT_DOMAIN = {
+export interface RentScale {
+  min: number;
+  max: number;
+}
+
+export const RENT_DOMAIN: RentScale = {
   min: RENT_STOPS[0][0],
   max: RENT_STOPS[RENT_STOPS.length - 1][0],
-} as const;
+};
+
+/**
+ * Regensburg shows what sitting tenants paid in 2022, not asking rents, so
+ * its values sit in a much narrower band. Same colours, own domain — and
+ * every legend prints the numbers, so the two are never read as one scale.
+ */
+export const PAID_RENT_DOMAIN: RentScale = { min: 6, max: 13 };
+
+/** The colour stops stretched over another domain. */
+export function rentStopsOn(scale: RentScale): Array<[number, string]> {
+  return RENT_STOPS.map(([value, color]) => [
+    scale.min +
+      ((value - RENT_DOMAIN.min) / (RENT_DOMAIN.max - RENT_DOMAIN.min)) * (scale.max - scale.min),
+    color,
+  ]);
+}
 
 function hexToRgb(hex: string): [number, number, number] {
   const n = parseInt(hex.slice(1), 16);
@@ -45,17 +66,21 @@ function rgbToHex([r, g, b]: [number, number, number]): string {
  * ["interpolate", ["linear"], ...] expression, so both maps agree.
  * Values outside the stop range clamp to the first/last colour.
  */
-export function rentToColor(value: number | null | undefined): string {
+export function rentToColor(
+  value: number | null | undefined,
+  scale: RentScale = RENT_DOMAIN,
+): string {
   if (typeof value !== "number" || Number.isNaN(value)) return RENT_NO_DATA_COLOR;
 
-  const first = RENT_STOPS[0];
-  const last = RENT_STOPS[RENT_STOPS.length - 1];
+  const stops = scale === RENT_DOMAIN ? RENT_STOPS : rentStopsOn(scale);
+  const first = stops[0];
+  const last = stops[stops.length - 1];
   if (value <= first[0]) return first[1];
   if (value >= last[0]) return last[1];
 
-  for (let i = 0; i < RENT_STOPS.length - 1; i++) {
-    const [lowValue, lowColor] = RENT_STOPS[i];
-    const [highValue, highColor] = RENT_STOPS[i + 1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [lowValue, lowColor] = stops[i];
+    const [highValue, highColor] = stops[i + 1];
     if (value <= highValue) {
       const t = (value - lowValue) / (highValue - lowValue);
       const a = hexToRgb(lowColor);
@@ -71,8 +96,8 @@ export function rentToColor(value: number | null | undefined): string {
 }
 
 /** Position of a value on the ramp, 0–1, clamped. */
-export function rentPosition(value: number): number {
-  return Math.min(1, Math.max(0, (value - RENT_DOMAIN.min) / (RENT_DOMAIN.max - RENT_DOMAIN.min)));
+export function rentPosition(value: number, scale: RentScale = RENT_DOMAIN): number {
+  return Math.min(1, Math.max(0, (value - scale.min) / (scale.max - scale.min)));
 }
 
 /** CSS gradient string for legends, derived from the same stops. */

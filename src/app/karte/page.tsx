@@ -1,14 +1,16 @@
-import { BerlinMap } from "@/components/map/berlin-map";
-import { getDistrictsGeoJSON } from "@/lib/data/districts";
+import type { Metadata } from "next";
+import { preload } from "react-dom";
 
-export const metadata = {
+import { MapPoster } from "@/components/map/map-poster";
+import { RentMap } from "@/components/map/rent-map";
+import { getRentTimeline } from "@/lib/data/timeline";
+
+export const metadata: Metadata = {
   title: "Interaktive Karte",
   description:
-    "Mietkarte für Berlin: Angebotsmieten aller 12 Bezirke von 2012 bis 2025 mit Zeitregler, Ranking und Detailansicht — aus offiziellen Quellen.",
+    "Mietkarte für Berlin und Regensburg: Angebotsmieten der 12 Berliner Bezirke von 2012 bis 2025 mit Zeitregler, gezahlte Mieten in 18 Regensburger Stadtbezirken — aus offiziellen Quellen.",
 };
 
-// The GeoJSON payload only changes when the monthly ingest runs, so serve
-// it prerendered rather than querying PostGIS on every visit.
 export const revalidate = 3600;
 
 /**
@@ -17,12 +19,13 @@ export const revalidate = 3600;
  * vertical space from the data.
  */
 export default async function KartePage() {
-  const districts = await getDistrictsGeoJSON("berlin");
+  preload("/api/karte/berlin", { as: "fetch", crossOrigin: "anonymous" });
+  const { years, cityMean } = await getRentTimeline("berlin");
 
   return (
     <main id="main" className="relative h-dvh w-full overflow-hidden bg-muted/40">
-      <h1 className="sr-only">Interaktive Mietkarte Berlin</h1>
-      <BerlinMap districts={districts} />
+      <h1 className="sr-only">Mietkarte für Berlin und Regensburg</h1>
+      <RentMap poster={<MapPoster berlinMean={cityMean[years[years.length - 1]] ?? null} />} />
     </main>
   );
 }

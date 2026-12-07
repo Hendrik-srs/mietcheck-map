@@ -8,10 +8,11 @@ name: auto-ingest
 #                  upserts identical rows. Only the daily Mietspiegel
 #                  Lookup (Wohnlagen-WFS) is heavy (~400k rows, ~10 min).
 #
-#   2. drift-check — daily, lightweight. Probes the IBB report URL and
-#                    the Berlin Open Data dataset pages for new published
-#                    versions. If a new version is detected, opens an issue
-#                    so a human can update the script (URLs / format).
+#   2. drift-check — daily, lightweight. Asks the publishers whether newer
+#                    editions exist (scripts/drift-check.mjs) and opens an
+#                    issue if so. Every probe first has to find the edition
+#                    we already use; if it can't, the job fails instead of
+#                    reporting "nothing new" forever.
 #
 # Failure mode: a failing run automatically opens a GitHub issue with
 # the failed step's logs, so problems surface without a paid alerting
@@ -46,9 +47,6 @@ permissions:
   contents: read
   issues: write # to open a failure issue if something breaks
 
-env:
-  NODE_VERSION: "20"
-
 jobs:
   ingest:
     name: Ingest all sources
@@ -60,7 +58,7 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: ${{ env.NODE_VERSION }}
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
@@ -75,7 +73,7 @@ jobs:
           # with a partially-updated DB rather than an all-or-nothing miss.
           # The data sources are independent, so partial success is fine.
           fail=0
-          for s in berlin-districts berlin-ortsteile berlin-wohnlagen berlin-ibb berlin-mietspiegel-2024; do
+          for s in berlin-districts berlin-ortsteile berlin-wohnlagen berlin-ibb regensburg; do
             echo "::group::ingest:$s"
             if npx tsx "scripts/ingest/$s.ts"; then
               echo "✓ $s done"
@@ -121,73 +119,44 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Check for new IBB report and Mietspiegel
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Look for newer editions
         id: probe
-        run: |
-          set -euo pipefail
-          notes=""
+        run: node scripts/drift-check.mjs
 
-          # IBB report — currently 2025. If 2026/2027 PDF appears, flag it.
-          for year in 2026 2027 2028; do
-            url="https://www.ibb.de/media/dokumente/publikationen/berliner-wohnungsmarktbericht/wohnungsmarktbericht-${year}.pdf"
-            if curl -sSL -o /dev/null --max-time 20 -w '%{http_code}\n' "$url" 2>/dev/null | grep -q '^200$'; then
-              notes="$notes- IBB Wohnungsmarktbericht $year published: $url\n"
-            fi
-          done
-
-          # Mietspiegel — currently 2024. Berlin republishes every 2 years.
-          for year in 2026 2027 2028; do
-            url="https://www.berlin.de/sen/wohnen/_assets/service/mietspiegel${year}.pdf"
-            if curl -sSL -o /dev/null --max-time 20 -w '%{http_code}\n' "$url" 2>/dev/null | grep -q '^200$'; then
-              notes="$notes- Berliner Mietspiegel $year published: $url\n"
-            fi
-          done
-
-          if [ -n "$notes" ]; then
-            echo "drift_detected=true" >> $GITHUB_OUTPUT
-            {
-              echo 'notes<<EOF'
-              printf "$notes"
-              echo EOF
-            } >> $GITHUB_OUTPUT
-            echo "Drift detected:"
-            printf "$notes"
-          else
-            echo "drift_detected=false" >> $GITHUB_OUTPUT
-            echo "No new publications detected."
-          fi
-
-      - name: Open issue if drift detected
-        if: steps.probe.outputs.drift_detected == 'true'
+      # Runs even when a probe broke: another one may still have found news.
+      - name: Open issue
+        if: always() && (failure() || steps.probe.outputs.drift == 'true')
         uses: actions/github-script@v9
+        env:
+          NOTES: ${{ steps.probe.outputs.notes }}
+          BROKEN: ${{ steps.probe.outcome == 'failure' }}
         with:
           script: |
-            const notes = `${{ steps.probe.outputs.notes }}`;
-            const date = new Date().toISOString().slice(0,10);
-            const title = `New upstream data available (${date})`;
-            const { data: existing } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              labels: 'data-drift',
+            const { owner, repo } = context.repo;
+            const { data: open } = await github.rest.issues.listForRepo({
+              owner, repo, state: 'open', labels: 'data-drift',
             });
-            // Avoid spamming: only one open drift issue at a time.
-            if (existing.length > 0) {
-              core.info(`Existing drift issue #${existing[0].number} is still open — not opening another.`);
+            // One open issue at a time; the daily run would otherwise pile up.
+            if (open.length > 0) {
+              core.info(`Issue #${open[0].number} is still open.`);
               return;
             }
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const broken = process.env.BROKEN === 'true';
             await github.rest.issues.create({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              title,
+              owner, repo,
+              title: broken
+                ? 'Prüfung auf neue Datenausgaben ist defekt'
+                : 'Neue Ausgabe einer Datenquelle verfügbar',
               body: [
-                'The daily drift-check found new upstream data:',
-                '',
-                notes,
-                'To incorporate:',
-                '1. Bump the URL constant in the corresponding `scripts/ingest/*.ts`.',
-                '2. Re-extract values if format changed (e.g. Mietspiegel: re-parse PDF and overwrite `scripts/ingest/data/berlin-mietspiegel-2024.json`, then rename column / migration if classes changed).',
-                '3. Push — the next scheduled `auto-ingest` will pick up the new data.',
-              ].join('\n'),
+                process.env.NOTES || '',
+                broken
+                  ? `Mindestens eine Quelle war nicht mehr dort zu finden, wo wir sie erwarten: ${runUrl}`
+                  : '',
+              ].filter(Boolean).join('\n\n'),
               labels: ['auto-ingest', 'data-drift'],
             });

@@ -16,7 +16,7 @@ export function SiteFooter() {
             MietCheck<span className="-ml-1.5 font-normal text-muted-foreground">Map</span>
           </Link>
           <p className="mt-4 text-sm text-pretty text-muted-foreground">
-            Mietpreise und Fairness-Check für Berlin — ausschließlich aus
+            Mietpreise und Fairness-Check für Berlin und Regensburg — ausschließlich aus
             offiziellen, frei zugänglichen Quellen. Jeder Wert belegt,
             nichts gescrapt.
           </p>
@@ -38,7 +38,8 @@ export function SiteFooter() {
               {[
                 ["/karte", "Interaktive Karte"],
                 ["/check", "Fairness-Check"],
-                ["/bezirke", "Bezirke im Vergleich"],
+                ["/bezirke", "Berlin: alle Bezirke"],
+                ["/regensburg", "Regensburg"],
                 ["/quellen", "Datenquellen"],
               ].map(([href, label]) => (
                 <li key={href}>
@@ -53,7 +54,7 @@ export function SiteFooter() {
             </ul>
           </div>
           <div>
-            <p className="eyebrow mb-4">Mieten nach Bezirk</p>
+            <p className="eyebrow mb-4">Berlin nach Bezirk</p>
             <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-sm sm:grid-cols-3">
               {BERLIN_BEZIRKE.map(({ slug, name }) => (
                 <li key={slug} className="min-w-0">
@@ -72,8 +73,8 @@ export function SiteFooter() {
       <div className="border-t border-border/70">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>
-            Daten: IBB Wohnungsmarktbericht · Berliner Mietspiegel 2024 ·
-            Geoportal Berlin · Eurostat GISCO
+            Daten: IBB Wohnungsmarktbericht · Mietspiegel Berlin und Regensburg 2026 ·
+            Zensus 2022 · BBSR · Geoportal Berlin · Stadt Regensburg · Eurostat GISCO
           </p>
           <p>Kein Tracking · keine Werbung · MIT-Lizenz</p>
         </div>

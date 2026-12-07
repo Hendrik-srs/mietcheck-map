@@ -3,13 +3,14 @@ import { BookOpenCheck, Building2, MapPinned, Scale } from "lucide-react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { REGENSBURG_ASKED } from "@/lib/data/regensburg";
 import { getRentTimeline } from "@/lib/data/timeline";
-import { CheckExperience } from "./check-form";
+import { CheckExperience, type MarketPreview } from "./check-form";
 
 export const metadata = {
   title: "Fairness-Check",
   description:
-    "Prüfe deine Berliner Miete gegen den Mietspiegel 2024 und den Angebotsmieten-Median deines Bezirks — adressgenau, ohne Login, nur offizielle Quellen.",
+    "Prüfe deine Miete in Berlin oder Regensburg gegen den amtlichen Mietspiegel 2026 und den Markt — adressgenau, ohne Login, nur offizielle Quellen.",
 };
 
 // Only the market mean for the live preview comes from the database.
@@ -18,28 +19,27 @@ export const revalidate = 3600;
 const STEPS = [
   {
     icon: MapPinned,
-    title: "Adresse → Bezirk & Wohnlage",
-    text: "PostGIS findet Bezirk und Ortsteil; die amtliche Wohnlage kommt aus über 400.000 klassifizierten Adressen.",
+    title: "Adresse → Lage",
+    text: "PostGIS findet Bezirk und Ortsteil. In Berlin kommt die amtliche Wohnlage aus über 400.000 klassifizierten Adressen dazu.",
   },
   {
     icon: BookOpenCheck,
-    title: "Mietspiegel 2024",
-    text: "Wohnlage, Baujahr und Fläche bestimmen die Tabellenzeile — mit Spanne, Mittelwert und der +10-%-Linie der Mietpreisbremse.",
+    title: "Mietspiegel 2026",
+    text: "Lage, Baujahr, Fläche und auf Wunsch die Ausstattung ergeben die ortsübliche Vergleichsmiete. Jeder Rechenschritt steht im Ergebnis.",
   },
   {
     icon: Building2,
-    title: "Markt im Bezirk",
-    text: "Der Angebotsmieten-Median aus dem IBB Wohnungsmarktbericht ordnet ein, was gerade verlangt wird.",
+    title: "Markt",
+    text: "Amtliche Angebotsmieten ordnen ein, was gerade verlangt wird: in Berlin je Bezirk, in Regensburg stadtweit.",
   },
 ];
 
 export default async function CheckPage() {
-  let marketMean: number | null = null;
-  let marketYear: number | null = null;
+  const market: MarketPreview = { regensburg: REGENSBURG_ASKED };
   try {
-    const timeline = await getRentTimeline("berlin");
-    marketYear = timeline.years[timeline.years.length - 1] ?? null;
-    marketMean = marketYear ? (timeline.cityMean[marketYear] ?? null) : null;
+    const { years, cityMean } = await getRentTimeline("berlin");
+    const year = years[years.length - 1];
+    if (cityMean[year]) market.berlin = { value: cityMean[year], year };
   } catch {
     // The live preview simply omits the comparison.
   }
@@ -54,25 +54,25 @@ export default async function CheckPage() {
           aria-hidden
         />
         <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-24 sm:px-6 sm:pt-16">
-          <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both">
+          <div className="max-w-2xl animate-rise">
             <p className="eyebrow inline-flex items-center gap-2">
-              <Scale className="size-3.5" /> Fairness-Check · Berlin
+              <Scale className="size-3.5" /> Fairness-Check · Berlin und Regensburg
             </p>
             <h1 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
               Zahlst du, was <em className="text-ember-gradient pr-1">üblich</em> ist?
             </h1>
             <p className="mt-5 text-lg text-pretty text-muted-foreground">
               Adresse, Fläche und Kaltmiete — wir vergleichen mit dem amtlichen
-              Mietspiegel und dem Markt in deinem Bezirk. Dauert 30 Sekunden.
+              Mietspiegel und dem Markt. Dauert 30 Sekunden.
             </p>
           </div>
 
           <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
-            <div className="animate-in fade-in slide-in-from-bottom-6 duration-700 fill-mode-both [animation-delay:120ms]">
-              <CheckExperience marketMean={marketMean} marketYear={marketYear} />
+            <div className="animate-rise [--rise:2.5rem]">
+              <CheckExperience market={market} />
             </div>
 
-            <aside className="animate-in fade-in duration-1000 fill-mode-both [animation-delay:300ms] lg:sticky lg:top-24">
+            <aside className="animate-rise [--rise:3.25rem] lg:sticky lg:top-24">
               <p className="eyebrow">So rechnen wir</p>
               <ol className="mt-5 grid gap-6">
                 {STEPS.map(({ icon: Icon, title, text }, i) => (
@@ -91,8 +91,8 @@ export default async function CheckPage() {
                 ))}
               </ol>
               <div className="mt-8 rounded-2xl border border-border bg-muted/40 p-4 text-xs text-pretty text-muted-foreground">
-                Datenschutz: Die Adresse geht nur an den Geocoder und wird nicht
-                gespeichert. Vorschläge laufen über unseren eigenen Proxy — deine
+                Datenschutz: Die Adresse geht nur an die Adresssuche und wird nicht
+                gespeichert. Die Anfrage läuft über unseren eigenen Server — deine
                 IP erreicht keinen Drittanbieter.{" "}
                 <Link href="/quellen" className="font-medium text-foreground underline-offset-2 hover:underline">
                   Alle Quellen

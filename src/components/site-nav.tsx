@@ -4,11 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
 
+/** `from`: narrowest screen the link fits on; the footer always has all. */
 const NAV_LINKS = [
-  { href: "/karte", label: "Karte", short: "Karte" },
-  { href: "/check", label: "Fairness-Check", short: "Check" },
-  { href: "/bezirke", label: "Bezirke", short: "Bezirke" },
-  { href: "/quellen", label: "Quellen", short: "Quellen" },
+  { href: "/karte", label: "Karte", short: "Karte", from: "" },
+  { href: "/check", label: "Fairness-Check", short: "Check", from: "" },
+  { href: "/bezirke", label: "Berlin", short: "Berlin", from: "" },
+  { href: "/regensburg", label: "Regensburg", short: "Regensburg", from: "hidden min-[440px]:block" },
+  { href: "/quellen", label: "Quellen", short: "Quellen", from: "hidden md:block" },
 ];
 
 /**
@@ -21,7 +23,7 @@ export function SiteNav() {
 
   return (
     <nav aria-label="Hauptnavigation" className="flex items-center gap-0.5 sm:gap-1">
-      {NAV_LINKS.map(({ href, label, short }) => {
+      {NAV_LINKS.map(({ href, label, short, from }) => {
         const active =
           pathname === href ||
           pathname.startsWith(`${href}/`) ||
@@ -33,7 +35,7 @@ export function SiteNav() {
             aria-current={active ? "page" : undefined}
             className={`relative rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm ${
               active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-            } ${href === "/bezirke" ? "hidden min-[420px]:block" : ""}`}
+            } ${from}`}
           >
             {active && (
               <motion.span

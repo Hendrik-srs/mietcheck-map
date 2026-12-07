@@ -1,147 +1,96 @@
 "use client";
 
-import { useMemo } from "react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ReferenceDot,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { useState } from "react";
 
-import type { RentHistoryPoint } from "@/lib/data/districts";
-
-interface ChartDatum {
-  year: number;
-  median: number;
-  sampleSize: number | null;
-}
-
-const EUR = new Intl.NumberFormat("de-DE", {
-  style: "currency",
-  currency: "EUR",
+const EUR2 = new Intl.NumberFormat("de-DE", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
-const NUM = new Intl.NumberFormat("de-DE");
+
+const W = 300;
+const H = 120;
+const PAD = { top: 10, right: 6, bottom: 18, left: 30 };
 
 /**
- * Compact rent history for one district (map detail panel). The year the
- * map's timeline points at is marked, so the chart and the map always tell
- * the same moment.
+ * Compact rent history of one district for the map's detail panel. The year
+ * the timeline points at is marked, so chart and map always tell the same
+ * moment; hovering reads out any other year.
  */
 export function RentHistoryChart({
-  history,
+  values,
   highlightYear,
 }: {
-  history: RentHistoryPoint[];
-  highlightYear?: number;
+  /** year → €/m² */
+  values: Record<number, number>;
+  highlightYear: number;
 }) {
-  const data: ChartDatum[] = useMemo(
-    () =>
-      history.map((p) => ({
-        year: Number.parseInt(p.period_end.slice(0, 4), 10),
-        median: p.value_median,
-        sampleSize: p.sample_size,
-      })),
-    [history],
-  );
+  const [hovered, setHovered] = useState<number | null>(null);
+  const years = Object.keys(values).map(Number).sort((a, b) => a - b);
+  if (years.length < 2) return null;
 
-  if (data.length < 2) return null;
+  const first = years[0];
+  const last = years[years.length - 1];
+  const all = years.map((y) => values[y]);
+  const lo = Math.floor(Math.min(...all) - 1);
+  const hi = Math.ceil(Math.max(...all) + 1);
+  const x = (year: number) => PAD.left + ((year - first) / (last - first)) * (W - PAD.left - PAD.right);
+  const y = (v: number) => PAD.top + (1 - (v - lo) / (hi - lo)) * (H - PAD.top - PAD.bottom);
 
-  const first = data[0];
-  const last = data[data.length - 1];
-  const pctChange = ((last.median - first.median) / first.median) * 100;
-  const highlighted = highlightYear != null ? data.find((d) => d.year === highlightYear) : undefined;
+  const line = years.map((yr) => `${x(yr).toFixed(1)},${y(values[yr]).toFixed(1)}`).join(" ");
+  const base = H - PAD.bottom;
+  const shown = hovered ?? (values[highlightYear] != null ? highlightYear : last);
+  const change = ((values[last] - values[first]) / values[first]) * 100;
 
   return (
-    <div>
-      <div className="mb-2 flex items-baseline justify-between text-xs">
+    <figure>
+      <figcaption className="mb-1 flex items-baseline justify-between text-xs">
         <span className="text-muted-foreground">
-          Verlauf {first.year}–{last.year}
+          <span className="font-mono text-foreground tabular-nums">
+            {shown}: {EUR2.format(values[shown])} €
+          </span>
         </span>
         <span className="font-mono font-medium text-ember tabular-nums">
-          {pctChange >= 0 ? "+" : ""}
-          {pctChange.toFixed(0)} %
+          {change >= 0 ? "+" : "−"}
+          {Math.abs(change).toFixed(0)} %
         </span>
-      </div>
-      <div className="h-36 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 6, right: 6, bottom: 0, left: 0 }}>
-            <defs>
-              <linearGradient id="rent-area" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--ember)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--ember)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="2 5" stroke="var(--border)" vertical={false} />
-            <XAxis
-              dataKey="year"
-              type="number"
-              domain={[first.year, last.year]}
-              ticks={[first.year, Math.round((first.year + last.year) / 2), last.year]}
-              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-              tickFormatter={(v: number) => `${v} €`}
-              tickLine={false}
-              axisLine={false}
-              width={38}
-              domain={[(min: number) => Math.floor(min - 1), (max: number) => Math.ceil(max + 1)]}
-              allowDecimals={false}
-              tickCount={4}
-            />
-            <Tooltip
-              cursor={{ strokeDasharray: "2 3", stroke: "var(--muted-foreground)" }}
-              content={<RentTooltip />}
-            />
-            <Area
-              type="monotone"
-              dataKey="median"
-              stroke="var(--ember)"
-              strokeWidth={2.25}
-              fill="url(#rent-area)"
-              dot={false}
-              activeDot={{ r: 4, fill: "var(--ember)", stroke: "var(--card)", strokeWidth: 2 }}
-              animationDuration={900}
-            />
-            {highlighted && (
-              <ReferenceDot
-                x={highlighted.year}
-                y={highlighted.median}
-                r={5}
-                fill="var(--foreground)"
-                stroke="var(--card)"
-                strokeWidth={2}
-              />
-            )}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function RentTooltip({
-  active,
-  payload,
-}: {
-  active?: boolean;
-  payload?: Array<{ payload: ChartDatum }>;
-}) {
-  if (!active || !payload?.length) return null;
-  const d = payload[0].payload;
-  return (
-    <div className="rounded-lg border border-border bg-popover px-2.5 py-1.5 text-xs shadow-md">
-      <div className="font-mono font-semibold">{d.year}</div>
-      <div className="font-mono tabular-nums">{EUR.format(d.median)} / m²</div>
-      {d.sampleSize != null && <div className="text-muted-foreground">n = {NUM.format(d.sampleSize)}</div>}
-    </div>
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full touch-pan-y overflow-visible"
+        role="img"
+        aria-label={`Angebotsmiete ${first}: ${EUR2.format(values[first])} €, ${last}: ${EUR2.format(values[last])} € pro Quadratmeter`}
+        onPointerMove={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          const px = ((event.clientX - box.left) / box.width) * W;
+          const share = (px - PAD.left) / (W - PAD.left - PAD.right);
+          setHovered(Math.min(last, Math.max(first, Math.round(first + share * (last - first)))));
+        }}
+        onPointerLeave={() => setHovered(null)}
+      >
+        <defs>
+          <linearGradient id="rent-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--ember)" stopOpacity={0.32} />
+            <stop offset="100%" stopColor="var(--ember)" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        {[lo, Math.round((lo + hi) / 2), hi].map((v) => (
+          <g key={v}>
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} className="stroke-border" strokeDasharray="2 5" />
+            <text x={PAD.left - 6} y={y(v)} textAnchor="end" dominantBaseline="middle" className="fill-muted-foreground text-[10px]">
+              {v} €
+            </text>
+          </g>
+        ))}
+        <polygon points={`${x(first)},${base} ${line} ${x(last)},${base}`} fill="url(#rent-area)" />
+        <polyline points={line} fill="none" stroke="var(--ember)" strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+        <line x1={x(shown)} x2={x(shown)} y1={y(values[shown])} y2={base} className="stroke-foreground/30" strokeDasharray="2 3" />
+        <circle cx={x(shown)} cy={y(values[shown])} r={4.5} className="fill-foreground stroke-card" strokeWidth={2} />
+        {[first, last].map((yr) => (
+          <text key={yr} x={x(yr)} y={H - 4} textAnchor={yr === first ? "start" : "end"} className="fill-muted-foreground text-[10px]">
+            {yr}
+          </text>
+        ))}
+      </svg>
+    </figure>
   );
 }

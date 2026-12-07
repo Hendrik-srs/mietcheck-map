@@ -5,6 +5,7 @@ import { Loader2, MapPin, Milestone } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import type { AddressSuggestion } from "@/app/api/adress-vorschlaege/route";
+import { CITIES, type CityId } from "@/lib/cities";
 
 /**
  * Address field with type-ahead.
@@ -24,10 +25,12 @@ const DEBOUNCE_MS = 220;
 const TYPE_AHEAD_MIN = 3;
 
 export function AddressInput({
+  city,
   defaultValue,
   defaultPicked = null,
   invalid,
 }: {
+  city: CityId;
   defaultValue: string;
   /** Coordinates for a prefilled address (the demo), so it skips geocoding. */
   defaultPicked?: { lat: number; lon: number } | null;
@@ -66,7 +69,7 @@ export function AddressInput({
       setLoading(true);
       try {
         const response = await fetch(
-          `/api/adress-vorschlaege?q=${encodeURIComponent(query)}`,
+          `/api/adress-vorschlaege?${new URLSearchParams({ q: query, stadt: city })}`,
           { signal: controller.signal },
         );
         const body = (await response.json()) as { suggestions: AddressSuggestion[] };
@@ -84,7 +87,7 @@ export function AddressInput({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [value]);
+  }, [value, city]);
 
   // Close when focus or a click leaves the field entirely.
   useEffect(() => {
@@ -161,7 +164,7 @@ export function AddressInput({
           aria-activedescendant={
             activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined
           }
-          placeholder="Sonnenallee 100, 12045 Berlin"
+          placeholder={CITIES[city].demo.address}
           value={value}
           onChange={(event) => {
             setValue(event.target.value);

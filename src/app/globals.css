@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -55,6 +54,10 @@
   --color-ember-soft: var(--ember-soft);
   --color-positive: var(--positive);
   --color-caution: var(--caution);
+  /* Signal colours are tuned as fills. As small text on paper they need to be
+     darker to reach 4.5:1, so `text-*` resolves to its own tokens. */
+  --text-color-ember: var(--ember-text);
+  --text-color-caution: var(--caution-text);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -68,6 +71,22 @@
   --animate-flow: flow 1.6s linear infinite;
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   --animate-pulse-ring: pulse-ring 2.4s var(--ease-out-expo) infinite;
+  --animate-rise: rise 0.9s var(--ease-out-expo) backwards;
+  --animate-cell-in: cell-in 0.5s ease-out backwards;
+
+  /* Hero entrance. Moves but never fades: text that starts transparent does
+     not count as painted, so the browser would report the largest content
+     only after the animation — seconds late on a phone. */
+  @keyframes rise {
+    from {
+      transform: translateY(var(--rise, 1.75rem));
+    }
+  }
+  @keyframes cell-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes flow {
     to {
@@ -110,15 +129,17 @@
   --muted-foreground: oklch(0.48 0.016 262);
   --accent: oklch(0.94 0.01 85);
   --accent-foreground: oklch(0.2 0.018 262);
-  --destructive: oklch(0.56 0.2 27);
+  --destructive: oklch(0.53 0.2 27);
   --border: oklch(0.89 0.01 85);
   --input: oklch(0.87 0.01 85);
   --ring: oklch(0.64 0.19 40);
   --ember: oklch(0.62 0.2 37);
+  --ember-text: oklch(0.53 0.185 36);
   --ember-foreground: oklch(0.99 0.005 85);
   --ember-soft: oklch(0.62 0.2 37 / 12%);
-  --positive: oklch(0.56 0.13 160);
+  --positive: oklch(0.5 0.12 160);
   --caution: oklch(0.68 0.16 70);
+  --caution-text: oklch(0.47 0.12 55);
   --chart-1: oklch(0.62 0.2 37);
   --chart-2: oklch(0.56 0.13 160);
   --chart-3: oklch(0.55 0.12 250);
@@ -156,10 +177,12 @@
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.72 0.17 45);
   --ember: oklch(0.72 0.17 45);
+  --ember-text: var(--ember);
   --ember-foreground: oklch(0.17 0.014 262);
   --ember-soft: oklch(0.72 0.17 45 / 14%);
   --positive: oklch(0.74 0.14 162);
   --caution: oklch(0.8 0.15 78);
+  --caution-text: var(--caution);
   --chart-1: oklch(0.72 0.17 45);
   --chart-2: oklch(0.74 0.14 162);
   --chart-3: oklch(0.7 0.12 250);
@@ -207,6 +230,11 @@
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
+    }
+    .animate-rise,
+    .animate-cell-in,
+    .animate-in {
+      animation: none;
     }
   }
 }

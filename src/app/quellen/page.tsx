@@ -36,7 +36,7 @@ const PRINCIPLES = [
   {
     icon: ShieldCheck,
     title: "Nur amtlich oder offen lizenziert",
-    text: "Senatsverwaltung, IBB, Geoportal Berlin, Eurostat. Jede Quelle mit Lizenz und Bezugsdatum.",
+    text: "Städte, Statistikämter, IBB, BBSR, Eurostat. Jede Quelle mit Lizenz und Bezugsdatum.",
   },
   {
     icon: Ban,
@@ -59,7 +59,7 @@ export default async function QuellenPage() {
       <SiteHeader />
 
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pt-12 pb-24 sm:px-6 sm:pt-16">
-        <div className="max-w-2xl animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both">
+        <div className="max-w-2xl animate-rise">
           <p className="eyebrow">Transparenz</p>
           <h1 className="font-display mt-4 text-6xl text-balance sm:text-7xl">
             Woher jede <em className="text-ember-gradient pr-1">Zahl</em> kommt.
@@ -91,7 +91,7 @@ export default async function QuellenPage() {
         ) : (
           <div className="mt-16 grid gap-12">
             {groups.map(([type, items]) => (
-              <Reveal key={type}>
+              <section key={type}>
                 <h2 className="eyebrow mb-4">
                   {SOURCE_TYPE_LABELS[type as keyof typeof SOURCE_TYPE_LABELS] ?? type}
                 </h2>
@@ -100,7 +100,7 @@ export default async function QuellenPage() {
                     <SourceCard key={s.id} source={s} />
                   ))}
                 </div>
-              </Reveal>
+              </section>
             ))}
           </div>
         )}
@@ -126,7 +126,7 @@ export default async function QuellenPage() {
 
 function SourceCard({ source }: { source: DataSource }) {
   return (
-    <article className="surface flex flex-col p-5">
+    <article className="surface flex min-w-0 flex-col p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold leading-snug text-pretty">{source.name}</h3>
@@ -139,7 +139,7 @@ function SourceCard({ source }: { source: DataSource }) {
         )}
       </div>
       {source.license && (
-        <p className="mt-4 text-sm">
+        <p className="mt-4 text-sm wrap-anywhere">
           <span className="text-muted-foreground">Lizenz: </span>
           {source.license}
         </p>

@@ -26,11 +26,11 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mietcheck-map.verc
 
 export const metadata: Metadata = {
   title: {
-    default: "MietCheck Map — Ist deine Berliner Miete fair?",
+    default: "MietCheck Map — Ist deine Miete fair?",
     template: "%s · MietCheck Map",
   },
   description:
-    "Interaktive Mietkarte und Fairness-Check für Berlin: Mietspiegel 2024, Angebotsmieten 2012–2025 und adressgenaue Wohnlagen — ausschließlich aus offiziellen Quellen.",
+    "Interaktive Mietkarte und Fairness-Check für Berlin und Regensburg: Mietspiegel 2026, Angebotsmieten seit 2012 und adressgenaue Lage — ausschließlich aus offiziellen Quellen.",
   metadataBase: new URL(SITE_URL),
   applicationName: "MietCheck Map",
   openGraph: {
@@ -74,6 +74,11 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Sections wait transparent for their scroll reveal. Without
+            JavaScript nothing would ever reveal them. */}
+        <noscript>
+          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
       </head>
       <body className="min-h-screen bg-background font-sans text-foreground">
         <a

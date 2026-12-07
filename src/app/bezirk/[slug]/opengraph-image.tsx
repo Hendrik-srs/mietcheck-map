@@ -41,7 +41,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         eyebrow="Mieten in Berlin"
         title={name}
         lines={lines}
-        footer="IBB Wohnungsmarktbericht · Mietspiegel 2024 · Geoportal Berlin"
+        footer="IBB Wohnungsmarktbericht · Mietspiegel 2026 · Geoportal Berlin"
         shapes={shapes}
         values={values}
         highlightId={series?.id}

@@ -17,8 +17,18 @@ import {
 } from "lucide-react";
 
 import { RentHistoryChart } from "@/components/map/rent-history-chart";
-import type { DistrictProperties } from "@/lib/data/districts";
-import { rentGradientCss, rentPosition, rentToColor } from "@/lib/rent-color";
+import { CITIES, type CityId } from "@/lib/cities";
+import type { CityMapData, MapDistrict } from "@/lib/data/city-map";
+import { REGENSBURG_LAGE } from "@/lib/mietspiegel/regensburg";
+import { signedPct } from "@/lib/mietspiegel/types";
+import {
+  PAID_RENT_DOMAIN,
+  RENT_DOMAIN,
+  rentGradientCss,
+  rentPosition,
+  rentToColor,
+  type RentScale,
+} from "@/lib/rent-color";
 import { bezirkSlugForName } from "@/lib/slugs";
 import { useMediaQuery } from "@/lib/use-media-query";
 
@@ -28,6 +38,31 @@ export const EUR2 = new Intl.NumberFormat("de-DE", {
   maximumFractionDigits: 2,
 });
 const NUM = new Intl.NumberFormat("de-DE");
+
+/**
+ * The cities show different things: Berlin has advertised rents, Regensburg
+ * what sitting tenants pay. Every panel takes its wording and colour scale
+ * from here, so a number is never shown without saying which of the two it is.
+ */
+const METRIC: Record<
+  CityId,
+  { title: string; basis: string; explain: string; scale: RentScale; rankingMax: number }
+> = {
+  berlin: {
+    title: "Median-Angebotsmiete",
+    basis: "Online-Inserate",
+    explain: "Median neu inserierter Wohnungen. Liegt meist über dem, was in laufenden Verträgen gezahlt wird.",
+    scale: RENT_DOMAIN,
+    rankingMax: 22,
+  },
+  regensburg: {
+    title: "Gezahlte Nettokaltmiete",
+    basis: "vermietete Wohnungen",
+    explain: "Durchschnitt aller laufenden Mietverträge am Zensus-Stichtag 15. Mai 2022. Neue Verträge liegen darüber.",
+    scale: PAID_RENT_DOMAIN,
+    rankingMax: 12,
+  },
+};
 
 // ─── Timeline ─────────────────────────────────────────────────────────────
 
@@ -96,7 +131,7 @@ export function TimelineBar({
                 key={y}
                 type="button"
                 onClick={() => onYear(y)}
-                className={`transition-colors hover:text-foreground ${y === year ? "text-foreground" : ""}`}
+                className={`-mx-1 -mb-1 inline-flex h-6 min-w-8 items-center justify-center transition-colors hover:text-foreground ${y === year ? "text-foreground" : ""}`}
               >
                 {y}
               </button>
@@ -123,6 +158,54 @@ export function TimelineBar({
   );
 }
 
+/** Stands in for the timeline where a city has a single year of data. */
+export function SnapshotBar({
+  city,
+  year,
+  mean,
+}: {
+  city: CityId;
+  year: number;
+  mean: number | null;
+}) {
+  const { title, scale } = METRIC[city];
+  return (
+    <div className="glass-strong pointer-events-auto flex w-full items-center gap-5 rounded-2xl border border-border px-5 py-3.5 shadow-xl">
+      <div className="shrink-0">
+        <p className="eyebrow text-[10px]">Stand</p>
+        <p className="mt-1 font-mono text-2xl leading-none font-medium tabular-nums">{year}</p>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3 text-xs">
+          <span className="truncate font-medium">{title}</span>
+          <span className="shrink-0 font-mono tabular-nums">
+            Ø {mean != null ? EUR2.format(mean) : "—"} <span className="text-muted-foreground">€/m²</span>
+          </span>
+        </div>
+        <div className="relative mt-2 h-2 rounded-full" style={{ background: rentGradientCss() }}>
+          {mean != null && (
+            <span
+              className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-background"
+              style={{ left: `${rentPosition(mean, scale) * 100}%` }}
+            />
+          )}
+        </div>
+        <div className="mt-1 flex justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
+          <span>{scale.min} €</span>
+          <span>{scale.max} €</span>
+        </div>
+      </div>
+      <Link
+        href={CITIES[city].href}
+        className="hidden h-10 shrink-0 items-center gap-1.5 rounded-xl bg-foreground px-4 text-sm font-medium text-background sm:inline-flex"
+      >
+        Zur Stadtseite
+        <ArrowRight className="size-4" />
+      </Link>
+    </div>
+  );
+}
+
 // ─── Ranking ──────────────────────────────────────────────────────────────
 
 export interface RankingEntry {
@@ -137,6 +220,7 @@ export interface RankingEntry {
  * bar-chart race that makes rank changes visible instead of just listed.
  */
 export function RankingPanel({
+  city,
   ranking,
   year,
   hovered,
@@ -145,6 +229,7 @@ export function RankingPanel({
   onSelect,
   onClose,
 }: {
+  city: CityId;
   ranking: RankingEntry[];
   year: number;
   hovered: string | null;
@@ -153,13 +238,13 @@ export function RankingPanel({
   onSelect: (id: string) => void;
   onClose?: () => void;
 }) {
-  const max = 22;
+  const { title, scale, rankingMax } = METRIC[city];
   return (
     <div className="glass-strong pointer-events-auto flex max-h-full flex-col overflow-hidden rounded-2xl border border-border shadow-xl">
       <div className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
         <div>
           <p className="text-sm font-semibold">Ranking {year}</p>
-          <p className="text-[11px] text-muted-foreground">Median-Angebotsmiete, € / m²</p>
+          <p className="text-[11px] text-muted-foreground">{title}, € / m²</p>
         </div>
         {onClose && (
           <button
@@ -192,7 +277,10 @@ export function RankingPanel({
                 <span className="col-span-2 col-start-2 h-1.5 overflow-hidden rounded-full bg-foreground/[0.06]">
                   <motion.span
                     className="block h-full rounded-full"
-                    animate={{ width: `${(d.value / max) * 100}%`, backgroundColor: rentToColor(d.value) }}
+                    animate={{
+                      width: `${(d.value / rankingMax) * 100}%`,
+                      backgroundColor: rentToColor(d.value, scale),
+                    }}
                     initial={false}
                     transition={{ duration: 0.7, ease: EASE }}
                   />
@@ -225,8 +313,6 @@ export interface Region {
   id: string;
   name: string;
   pending: boolean;
-  center: [number, number];
-  zoom: number;
 }
 
 export function RegionSwitcher({
@@ -237,7 +323,7 @@ export function RegionSwitcher({
 }: {
   regions: Region[];
   active: string;
-  onSelect: (region: Region) => void;
+  onSelect: (id: string) => void;
   onOverview: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -293,7 +379,7 @@ export function RegionSwitcher({
                 role="menuitem"
                 disabled={region.pending}
                 onClick={() => {
-                  onSelect(region);
+                  onSelect(region.id);
                   setOpen(false);
                 }}
                 className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-foreground/[0.06] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
@@ -447,34 +533,45 @@ function CloseButton({ onClose }: { onClose: () => void }) {
 }
 
 export function DistrictDetails({
+  city,
   district,
   year,
-  firstYear,
-  value,
-  firstValue,
   rank,
   total,
+  source,
 }: {
-  district: DistrictProperties;
+  city: CityId;
+  district: MapDistrict;
   year: number;
-  firstYear: number;
-  value: number | null;
-  firstValue: number | null;
   rank: number | null;
   total: number;
+  source: CityMapData["source"];
 }) {
-  const slug = bezirkSlugForName(district.name);
-  const change = value != null && firstValue ? ((value - firstValue) / firstValue) * 100 : null;
-  const sample = district.rent_history.find((p) => p.period_end.startsWith(String(year)))?.sample_size;
+  const { name, district: noun } = CITIES[city];
+  const { title, basis, explain, scale } = METRIC[city];
+  const years = Object.keys(district.values).map(Number);
+  const firstYear = Math.min(...years);
+  const value = district.values[year] ?? null;
+  const change =
+    value != null && years.length > 1
+      ? ((value - district.values[firstYear]) / district.values[firstYear]) * 100
+      : null;
+  const slug = city === "berlin" ? bezirkSlugForName(district.name) : null;
 
   return (
     <div className="p-5">
-      <p className="eyebrow">Bezirk · Berlin</p>
-      <h2 className="font-display mt-1 pr-8 text-4xl">{district.name}</h2>
+      <p className="eyebrow">
+        {noun.singular} · {name}
+      </p>
+      <h2 className={`font-display mt-1 pr-8 break-words ${district.name.length > 24 ? "text-3xl" : "text-4xl"}`}>
+        {district.name.replaceAll("–", "–\u200b")}
+      </h2>
 
       <div className="mt-5 grid grid-cols-2 gap-2.5">
         <div className="col-span-2 rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Median-Angebotsmiete {year}</p>
+          <p className="text-xs text-muted-foreground">
+            {title} {year}
+          </p>
           <p className="mt-1 flex items-baseline gap-1.5">
             <span className="font-mono text-4xl font-medium tracking-tight tabular-nums">
               {value != null ? EUR2.format(value) : "—"}
@@ -485,61 +582,60 @@ export function DistrictDetails({
             {value != null && (
               <motion.span
                 className="relative -top-1 block h-3.5 w-1 -translate-x-1/2 rounded-full bg-foreground ring-2 ring-card"
-                animate={{ left: `${rentPosition(value) * 100}%` }}
+                initial={false}
+                animate={{ left: `${rentPosition(value, scale) * 100}%` }}
                 transition={{ duration: 0.6, ease: EASE }}
               />
             )}
           </div>
-          {sample != null && (
+          {district.samples[year] != null && (
             <p className="mt-3 text-[11px] text-muted-foreground">
-              Basis: {NUM.format(sample)} Online-Inserate
+              Basis: {NUM.format(district.samples[year])} {basis}
             </p>
           )}
         </div>
         <Stat label="Rang" value={rank != null ? `${rank} / ${total}` : "—"} />
-        <Stat
-          label={`seit ${firstYear}`}
-          value={change != null ? `${change > 0 ? "+" : ""}${Math.round(change)} %` : "—"}
-          tone={change != null && change > 0 ? "ember" : undefined}
-        />
+        {city === "regensburg" ? (
+          <Stat label="Lage im Mietspiegel" value={signedPct(REGENSBURG_LAGE[district.name]?.pct ?? 0)} />
+        ) : (
+          <Stat
+            label={`seit ${firstYear}`}
+            value={change != null ? `${change > 0 ? "+" : ""}${Math.round(change)} %` : "—"}
+            tone={change != null && change > 0 ? "ember" : undefined}
+          />
+        )}
       </div>
 
-      {district.rent_history.length >= 2 && (
+      {years.length > 1 && (
         <div className="mt-5 rounded-2xl border border-border bg-card p-4">
-          <RentHistoryChart history={district.rent_history} highlightYear={year} />
+          <RentHistoryChart values={district.values} highlightYear={year} />
         </div>
       )}
 
-      {slug && (
-        <Link
-          href={`/bezirk/${slug}`}
-          className="group mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-all hover:gap-3"
-        >
-          Alles zu {district.name}
-          <ArrowRight className="size-4" />
-        </Link>
-      )}
+      <Link
+        href={slug ? `/bezirk/${slug}` : `/check?stadt=${city}`}
+        className="group mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-all hover:gap-3"
+      >
+        {slug ? `Alles zu ${district.name}` : "Eigene Miete prüfen"}
+        <ArrowRight className="size-4" />
+      </Link>
 
-      {district.rent_source_name && (
-        <p className="mt-4 text-[11px] text-pretty text-muted-foreground">
-          Quelle:{" "}
-          {district.rent_source_url ? (
-            <a
-              href={district.rent_source_url}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-0.5 underline-offset-2 hover:text-foreground hover:underline"
-            >
-              {district.rent_source_name}
-              <ArrowUpRight className="size-3" />
-            </a>
-          ) : (
-            district.rent_source_name
-          )}
-          {district.rent_source_publisher ? ` · ${district.rent_source_publisher}` : ""}. Angebotsmiete =
-          Median neu inserierter Wohnungen; liegt meist über der Bestandsmiete.
-        </p>
-      )}
+      <p className="mt-4 text-[11px] text-pretty text-muted-foreground">
+        {explain} Quelle:{" "}
+        {source.url ? (
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            {source.name}
+            <ArrowUpRight className="inline size-3" aria-hidden />
+          </a>
+        ) : (
+          source.name
+        )}
+      </p>
     </div>
   );
 }
@@ -560,13 +656,16 @@ export function StateDetails({
   rentMean,
   districtCount,
   year,
+  city,
   onZoomIn,
 }: {
   name: string;
   rentMean: number | null;
   districtCount: number;
   year: number;
-  onZoomIn: () => void;
+  /** Covered city in this state, or the one to fall back to. */
+  city: CityId;
+  onZoomIn: (city: CityId) => void;
 }) {
   return (
     <div className="p-5">
@@ -584,7 +683,7 @@ export function StateDetails({
           </div>
           <button
             type="button"
-            onClick={onZoomIn}
+            onClick={() => onZoomIn("berlin")}
             className="group mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-all hover:gap-3"
           >
             In die Bezirke zoomen
@@ -597,12 +696,31 @@ export function StateDetails({
         </>
       ) : (
         <div className="mt-5 rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-          <p className="font-medium text-foreground">Noch keine Daten.</p>
-          <p className="mt-1 text-pretty">
-            Für {name} sind noch keine Mietwerte eingelesen. Als Nächstes
-            folgen München, Hamburg und Köln — ebenfalls nur aus offiziellen
-            Quellen.
-          </p>
+          {city === "regensburg" ? (
+            <>
+              <p className="font-medium text-foreground">Daten für Regensburg.</p>
+              <p className="mt-1 text-pretty">
+                Für ganz {name} gibt es hier keinen Wert, aber für die 18 Stadtbezirke
+                von Regensburg.
+              </p>
+              <button
+                type="button"
+                onClick={() => onZoomIn("regensburg")}
+                className="group mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-foreground text-sm font-medium text-background transition-all hover:gap-3"
+              >
+                Nach Regensburg
+                <ArrowRight className="size-4" />
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="font-medium text-foreground">Noch keine Daten.</p>
+              <p className="mt-1 text-pretty">
+                Für {name} sind noch keine Mietwerte eingelesen. Abgedeckt sind bisher
+                Berlin und Regensburg.
+              </p>
+            </>
+          )}
         </div>
       )}
     </div>

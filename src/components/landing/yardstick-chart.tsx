@@ -10,12 +10,6 @@ const EUR2 = new Intl.NumberFormat("de-DE", {
   maximumFractionDigits: 2,
 });
 
-const WOHNLAGE_ADJ: Record<string, string> = {
-  einfach: "Einfache",
-  mittel: "Mittlere",
-  gut: "Gute",
-};
-
 const AXIS = { min: 4, max: 18 };
 const pct = (v: number) => ((v - AXIS.min) / (AXIS.max - AXIS.min)) * 100;
 
@@ -44,13 +38,13 @@ export function YardstickChart({
       {/* Mietspiegel row */}
       <div>
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-sm font-semibold">Mietspiegel 2024</p>
+          <p className="text-sm font-semibold">Mietspiegel 2026</p>
           <p className="font-mono text-sm tabular-nums">
             Ø {EUR2.format(example.median)} €
           </p>
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          {WOHNLAGE_ADJ[example.wohnlage] ?? example.wohnlage} Wohnlage · Baujahr {example.baualterLabel} · {example.sizeSqmLabel}
+          Baujahr {example.baualterLabel} · {example.sizeSqmLabel} · {example.wohnlage} Wohnlage
         </p>
         <div className="relative mt-4 h-9">
           <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />

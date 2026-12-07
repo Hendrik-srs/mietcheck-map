@@ -8,7 +8,9 @@ import {
   labelAnchor,
   toPath,
   toSvgPoint,
+  type Frame,
 } from "@/lib/geo-projection";
+import { CITIES as COVERED } from "@/lib/cities";
 import { bezirkSlugForName } from "@/lib/slugs";
 
 /**
@@ -33,11 +35,16 @@ export interface ShapeSet {
   width: number;
   height: number;
   shapes: DistrictShape[];
+  /** For drawing further layers into the same picture. */
+  frame: Frame;
 }
 
 export function buildDistrictShapes(overview: DistrictsOverview, width = 600): ShapeSet {
   const features = overview.features ?? [];
-  if (features.length === 0) return { width, height: width * 0.75, shapes: [] };
+  if (features.length === 0) {
+    const bounds = { minX: 0, minY: 0, maxX: 1, maxY: 0.75 };
+    return { width, height: width * 0.75, shapes: [], frame: frameFor(bounds, width) };
+  }
 
   const geometries = features.map((f) => dropSliverParts(f.geometry));
   const frame = frameFor(boundsOf(geometries), width);
@@ -45,6 +52,7 @@ export function buildDistrictShapes(overview: DistrictsOverview, width = 600): S
   return {
     width,
     height: frame.height,
+    frame,
     shapes: features.map((feature, i) => {
       const [labelX, labelY] = labelAnchor(frame, geometries[i]);
       return {
@@ -77,7 +85,7 @@ export interface GermanyLocator {
 }
 
 const CITIES = [
-  { id: "berlin", name: "Berlin", lon: 13.405, lat: 52.52, live: true },
+  ...Object.values(COVERED).map(({ id, name, center }) => ({ id, name, ...center, live: true })),
   { id: "hamburg", name: "Hamburg", lon: 9.993, lat: 53.551, live: false },
   { id: "muenchen", name: "München", lon: 11.576, lat: 48.137, live: false },
   { id: "koeln", name: "Köln", lon: 6.96, lat: 50.937, live: false },

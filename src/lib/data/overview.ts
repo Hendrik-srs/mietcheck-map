@@ -1,5 +1,7 @@
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 
+import { getAllDataSources } from "@/lib/data/sources";
+import { BERLIN_ROWS } from "@/lib/mietspiegel/berlin";
 import { createStaticClient } from "@/lib/supabase/static";
 
 /**
@@ -64,7 +66,10 @@ export async function getDistrictsOverview(
 export interface LandingStats {
   bezirke: number;
   ortsteile: number;
-  /** Address points carrying an official Wohnlage classification. */
+  /**
+   * Address points carrying an official Wohnlage classification, rounded
+   * down to full thousands ("400.000+").
+   */
   wohnlagenAddresses: number;
   /** Rows extracted from the official Mietspiegel table. */
   mietspiegelRows: number;
@@ -89,8 +94,9 @@ export async function getLandingStats(): Promise<LandingStats> {
   const countOf = async (
     table: string,
     match: Record<string, string> = {},
+    mode: "exact" | "planned" = "exact",
   ): Promise<number> => {
-    const query = supabase.from(table).select("*", { count: "exact", head: true }).match(match);
+    const query = supabase.from(table).select("*", { count: mode, head: true }).match(match);
     const { count, error } = await query;
     if (error) throw error;
     return count ?? 0;
@@ -100,17 +106,18 @@ export async function getLandingStats(): Promise<LandingStats> {
     bezirke,
     ortsteile,
     wohnlagenAddresses,
-    mietspiegelRows,
     rentDataPoints,
     sources,
     yearRange,
   ] = await Promise.all([
     countOf("districts", { city_id: "berlin", level: "bezirk" }),
     countOf("districts", { city_id: "berlin", level: "ortsteil" }),
-    countOf("berlin_wohnlagen"),
-    countOf("berlin_mietspiegel_2024"),
+    // Counting 400k rows exactly runs into the statement timeout while the
+    // monthly ingest rewrites them — and would take the page build down with
+    // it. The planner's estimate is instant, and we only claim thousands.
+    countOf("berlin_wohnlagen", {}, "planned").then((n) => Math.floor(n / 1000) * 1000),
     countOf("rent_data_points"),
-    countOf("data_sources"),
+    getAllDataSources().then((list) => list.length),
     (async () => {
       const [oldest, newest] = await Promise.all([
         supabase
@@ -136,7 +143,7 @@ export async function getLandingStats(): Promise<LandingStats> {
     bezirke,
     ortsteile,
     wohnlagenAddresses,
-    mietspiegelRows,
+    mietspiegelRows: BERLIN_ROWS.length,
     rentDataPoints,
     sources,
     yearFrom: yearRange.from,

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import type { Stadtseite } from "@/lib/mietspiegel/berlin";
 
 export interface DistrictRentLookup {
   /**
@@ -94,6 +95,28 @@ export async function findDistrictByPoint(
     wohnlageDistanceM:
       row.wohnlage_distance_m == null ? null : Number(row.wohnlage_distance_m),
   };
+}
+
+/**
+ * West or Ost for the classified address next to the flat. Decides the table
+ * row for buildings from 1973 to 1990; the address catalogue carries it, so
+ * there is no need to guess from the district.
+ */
+export async function findStadtseite(district: DistrictRentLookup): Promise<Stadtseite | null> {
+  const { wohnlagePlz: plz, wohnlageStrasse: strasse, wohnlageHausnummer: nr } = district;
+  if (!plz || !strasse || !nr) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("berlin_wohnlagen")
+    .select("stadtteil")
+    .eq("plz", plz)
+    .eq("strasse", strasse)
+    .eq("hausnummer", nr)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const side = String(data?.stadtteil ?? "").toLowerCase();
+  return side === "west" || side === "ost" ? side : null;
 }
 
 // Pure scoring lives in lib/assess.ts so it can be unit-tested without a

@@ -1,9 +1,9 @@
 /**
- * Ingestion: Berliner Wohnlagen nach Mietspiegel 2024
+ * Ingestion: Berliner Wohnlagen nach Mietspiegel 2026
  *
  * Source: Geoportal Berlin / Senatsverwaltung Stadtentwicklung
- *   Dataset: https://daten.berlin.de/datensaetze/wohnlagen-nach-adressen-zum-berliner-mietspiegel-2024-wfs-eddbff85
- *   WFS:     https://gdi.berlin.de/services/wfs/wohnlagenadr2024
+ *   Dataset: https://daten.berlin.de/datensaetze/wohnlagen-nach-adressen-zum-berliner-mietspiegel-2026-wfs-809faebe
+ *   WFS:     https://gdi.berlin.de/services/wfs/wohnlagenadr2026
  *   License: dl-de-zero-2.0 (CC0-equivalent, no attribution required)
  *
  * Pulls ~400k addresses with their classified Wohnlage ('einfach' /
@@ -22,27 +22,41 @@
  *   - WFS 2.0 paginiert via startIndex + count.
  *   - Idempotent dank UNIQUE(schluessel) + ON CONFLICT DO UPDATE in der
  *     Helper-RPC.
+ *   - `stadtteil` (West/Ost) entscheidet die Baualtersklassen 1973–1990.
  *   - Bei Verbindungs-Hickup einfach erneut starten — schon ingestierte
  *     Schlüssel werden geupdatet, neue dazu.
  */
 
 import { createClient } from "@supabase/supabase-js";
 
-const WFS_BASE = "https://gdi.berlin.de/services/wfs/wohnlagenadr2024";
-const TYPE_NAME = "wohnlagenadr2024:wohnlagenadr2024";
+const WFS_BASE = "https://gdi.berlin.de/services/wfs/wohnlagenadr2026";
+const TYPE_NAME = "wohnlagenadr2026:wohnlagenadr2026";
 const PAGE_SIZE = 2000;
 
+/** The table itself ships with the app; this registers where it came from. */
+const MIETSPIEGEL_SOURCE = {
+  id: "berlin_mietspiegel_2026",
+  name: "Berliner Mietspiegel 2026",
+  publisher: "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin",
+  source_url: "https://mietspiegel.berlin.de/wp-content/uploads/2026/05/mietspiegel2026.pdf",
+  license: "Amtliches Werk – gemeinfrei (§5 UrhG)",
+  source_type: "mietspiegel" as const,
+  reference_date: "2025-09-01",
+  notes:
+    "Qualifizierter Mietspiegel, gültig seit 28.05.2026. 189 Tabellenzeilen nach Wohnlage, Bezugsfertigkeit und Wohnfläche, dazu die Orientierungshilfe für die Spanneneinordnung.",
+};
+
 const SOURCE = {
-  id: "berlin_wohnlagen_mietspiegel_2024",
-  name: "Wohnlagen nach Adressen zum Berliner Mietspiegel 2024",
+  id: "berlin_wohnlagen_mietspiegel_2026",
+  name: "Wohnlagen nach Adressen zum Berliner Mietspiegel 2026",
   publisher: "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin",
   source_url:
-    "https://daten.berlin.de/datensaetze/wohnlagen-nach-adressen-zum-berliner-mietspiegel-2024-wfs-eddbff85",
+    "https://daten.berlin.de/datensaetze/wohnlagen-nach-adressen-zum-berliner-mietspiegel-2026-wfs-809faebe",
   license: "dl-de-zero-2.0",
   source_type: "open_data" as const,
-  reference_date: "2024-06-10",
+  reference_date: "2026-05-28",
   notes:
-    "Adress-genauer Wohnlagen-Katalog (einfach/mittel/gut) aus dem Berliner Mietspiegel 2024, abgerufen via WFS-Endpoint des Geoportals Berlin.",
+    "Adress-genauer Wohnlagen-Katalog (einfach/mittel/gut, dazu Stadtseite West/Ost) zum Berliner Mietspiegel 2026, abgerufen via WFS-Endpoint des Geoportals Berlin.",
 };
 
 interface WfsFeature {
@@ -162,7 +176,7 @@ async function main() {
   {
     const { error } = await supabase
       .from("data_sources")
-      .upsert(SOURCE, { onConflict: "id" });
+      .upsert([SOURCE, MIETSPIEGEL_SOURCE], { onConflict: "id" });
     if (error) throw error;
   }
 

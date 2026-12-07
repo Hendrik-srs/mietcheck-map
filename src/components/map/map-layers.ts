@@ -8,7 +8,13 @@ type ExpressionSpecification = Extract<
   unknown[]
 >;
 
-import { RENT_NO_DATA_COLOR, RENT_STOPS } from "@/lib/rent-color";
+import {
+  PAID_RENT_DOMAIN,
+  RENT_DOMAIN,
+  RENT_NO_DATA_COLOR,
+  rentStopsOn,
+  type RentScale,
+} from "@/lib/rent-color";
 
 /**
  * Layer styles for the interactive map.
@@ -38,11 +44,17 @@ const RENT: ExpressionSpecification = [
   ["get", "rent_median"],
 ];
 
+const ramp = (scale: RentScale) =>
+  ["interpolate", ["linear"], ["to-number", RENT], ...rentStopsOn(scale).flat()] as ExpressionSpecification;
+
+/** Regensburg shows paid rents on their own scale, everything else asking rents. */
 const rentColor = (noData: string): ExpressionSpecification => [
   "case",
   ["==", RENT, null],
   noData,
-  ["interpolate", ["linear"], ["to-number", RENT], ...RENT_STOPS.flat()] as ExpressionSpecification,
+  ["==", ["get", "city"], "regensburg"],
+  ramp(PAID_RENT_DOMAIN),
+  ramp(RENT_DOMAIN),
 ];
 
 const HOVER: ExpressionSpecification = ["boolean", ["feature-state", "hover"], false];
@@ -183,6 +195,47 @@ export function districtLayers(isDark: boolean): {
         "text-halo-color": "rgba(255,255,255,0.88)",
         "text-halo-width": 1.6,
         "text-opacity": ["interpolate", ["linear"], ["zoom"], SPLIT_END, 0, SPLIT_END + 0.3, 1],
+      },
+    },
+  };
+}
+
+/**
+ * A covered city that is not a state of its own gets a marker on the country
+ * view; Berlin needs none, its state is the coloured shape.
+ */
+export function cityLayers(isDark: boolean): { dot: LayerProps; label: LayerProps } {
+  const fade = (visible: number) =>
+    ["interpolate", ["linear"], ["zoom"], SPLIT_START - 0.3, visible, SPLIT_START, 0] as ExpressionSpecification;
+  return {
+    dot: {
+      id: "cities-dot",
+      type: "circle",
+      paint: {
+        "circle-radius": 8,
+        "circle-color": isDark ? "#f08a4b" : "#d94f1e",
+        "circle-stroke-color": isDark ? "#121520" : "#ffffff",
+        "circle-stroke-width": 2.5,
+        "circle-opacity": fade(1),
+        "circle-stroke-opacity": fade(1),
+      },
+    },
+    label: {
+      id: "cities-label",
+      type: "symbol",
+      layout: {
+        "text-field": ["get", "name"],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": 13,
+        "text-anchor": "left",
+        "text-offset": [1, 0],
+        "text-allow-overlap": true,
+      },
+      paint: {
+        "text-color": isDark ? "#f5f1e8" : "#151a28",
+        "text-halo-color": isDark ? "#121520" : "#ffffff",
+        "text-halo-width": 1.8,
+        "text-opacity": fade(1),
       },
     },
   };

@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { createStaticClient } from "@/lib/supabase/static";
 
 export type DataSourceType =
@@ -22,23 +24,27 @@ export interface DataSource {
   notes: string | null;
 }
 
+/** Editions the site no longer draws on. Kept in the table as a record. */
+const SUPERSEDED = ["berlin_mietspiegel_2024", "berlin_wohnlagen_mietspiegel_2024"];
+
 /**
- * Fetches every registered data source. Used by /quellen for the
- * transparency table. Sorted by source type so related entries cluster.
+ * Every data source in use, for the transparency table on /quellen. Sorted
+ * by source type so related entries cluster.
  */
-export async function getAllDataSources(): Promise<DataSource[]> {
+export const getAllDataSources = cache(async (): Promise<DataSource[]> => {
   const supabase = createStaticClient();
   const { data, error } = await supabase
     .from("data_sources")
     .select(
       "id, name, publisher, source_url, license, source_type, reference_date, fetched_at, notes",
     )
+    .not("id", "in", `(${SUPERSEDED.join(",")})`)
     .order("source_type", { ascending: true })
     .order("reference_date", { ascending: false, nullsFirst: false });
 
   if (error) throw error;
   return (data ?? []) as DataSource[];
-}
+});
 
 export const SOURCE_TYPE_LABELS: Record<DataSourceType, string> = {
   mietspiegel: "Mietspiegel",

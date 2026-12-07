@@ -131,7 +131,7 @@ export default async function BezirkPage({ params }: { params: Promise<Params> }
         <section className="relative overflow-hidden border-b border-border/70">
           <div className="bg-dot-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_60%_70%_at_80%_50%,black,transparent)]" aria-hidden />
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-10 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:pt-14 lg:pb-20">
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both">
+            <div className="animate-rise">
               <nav aria-label="Brotkrumen" className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Link href="/bezirke" className="transition-colors hover:text-foreground">
                   Bezirke
@@ -208,7 +208,7 @@ export default async function BezirkPage({ params }: { params: Promise<Params> }
                 <dd className={`mt-2 font-mono text-3xl font-medium tracking-tight tabular-nums ${kpi.tone === "ember" ? "text-ember" : ""}`}>
                   {kpi.value}
                 </dd>
-                {kpi.note && <p className="mt-1 text-xs text-muted-foreground">{kpi.note}</p>}
+                {kpi.note && <dd className="mt-1 text-xs text-muted-foreground">{kpi.note}</dd>}
               </StaggerItem>
             ))}
           </Stagger>

@@ -28,7 +28,7 @@ export function buildingYearToBracket(year: number): BuildingAgeBracket {
 /**
  * Range a submitted rent has to fall into, in EUR per square metre.
  *
- * Berlin's 2024 Mietspiegel starts at 4.79 EUR/sqm, so 3 is below any real
+ * Berlin's 2026 Mietspiegel starts at 5.11 EUR/sqm, so 3 is below any real
  * tenancy; 60 is far above the priciest new-build. The point is not to
  * filter unusual rents — those are exactly what makes crowdsourced data
  * worth having — but to reject values that cannot be a rent at all, before

@@ -40,7 +40,7 @@ export default async function BezirkePage() {
 
       <main id="main" className="flex-1">
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:pt-16">
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 fill-mode-both">
+          <div className="animate-rise">
             <p className="eyebrow">Berlin · {ranking.length} Bezirke</p>
             <h1 className="font-display mt-4 text-6xl text-balance sm:text-7xl">
               Bezirke im <em className="text-ember-gradient pr-1">Vergleich</em>

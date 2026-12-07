@@ -51,3 +51,7 @@ scripts/ingest/data/*.txt
 
 # Tooling-managed git worktrees (own node_modules + build cache)
 .claude/worktrees/
+
+# playwright
+/test-results/
+/playwright-report/

@@ -10,7 +10,7 @@ export function GermanyLocator({ locator }: { locator: Locator }) {
       viewBox={`0 0 ${locator.width} ${locator.height.toFixed(0)}`}
       className="h-auto w-full"
       role="img"
-      aria-label="Lage Berlins in Deutschland; Hamburg, München und Köln geplant"
+      aria-label="Berlin und Regensburg in Deutschland; Hamburg, München und Köln geplant"
     >
       {locator.states.map((s) => (
         <path

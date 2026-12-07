@@ -17,13 +17,21 @@ import { RentLinesChart } from "@/components/charts/rent-lines-chart";
 import { BerlinTimelapse } from "@/components/landing/berlin-timelapse";
 import { GermanyLocator } from "@/components/landing/germany-locator";
 import { Pipeline } from "@/components/landing/pipeline";
+import { RentGrid } from "@/components/regensburg/rent-grid";
 import { YardstickChart } from "@/components/landing/yardstick-chart";
 import { CountUp } from "@/components/motion/count-up";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/reveal";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import germanyStates from "@/lib/data/germany-states.json";
-import { getMietspiegelExample } from "@/lib/data/mietspiegel-example";
+import { MIETSPIEGEL_EXAMPLE } from "@/lib/data/mietspiegel-example";
+import {
+  getRegensburgBundle,
+  REGENSBURG_ASKED,
+  REGENSBURG_CUSTOMARY,
+  REGENSBURG_GRID,
+  REGENSBURG_PAID,
+} from "@/lib/data/regensburg";
 import { getDistrictsOverview, getLandingStats } from "@/lib/data/overview";
 import { getAllDataSources } from "@/lib/data/sources";
 import { getRentTimeline } from "@/lib/data/timeline";
@@ -45,12 +53,12 @@ const EUR2 = new Intl.NumberFormat("de-DE", {
 });
 
 export default async function Home() {
-  const [overview, stats, sources, timeline, example] = await Promise.all([
+  const [overview, stats, sources, timeline, regensburg] = await Promise.all([
     getDistrictsOverview("berlin"),
     getLandingStats(),
     getAllDataSources(),
     getRentTimeline("berlin"),
-    getMietspiegelExample(),
+    getRegensburgBundle(),
   ]);
 
   const shapes = buildDistrictShapes(overview, 600);
@@ -88,13 +96,13 @@ export default async function Home() {
           />
 
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14 lg:pt-20 lg:pb-28">
-            <div className="animate-in fade-in slide-in-from-bottom-6 duration-1000 ease-out fill-mode-both">
+            <div className="animate-rise">
               <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3 py-1 text-xs font-medium backdrop-blur">
                 <span className="relative inline-flex size-2">
                   <span className="absolute inset-0 animate-pulse-ring rounded-full bg-ember motion-reduce:animate-none" />
                   <span className="relative inline-flex size-2 rounded-full bg-ember" />
                 </span>
-                Berlin · Daten {first}–{last} · amtlich belegt
+                Berlin und Regensburg · Mietspiegel 2026
               </p>
 
               <h1 className="font-display mt-6 text-[3.4rem] text-balance sm:text-7xl lg:text-[5.4rem]">
@@ -107,8 +115,8 @@ export default async function Home() {
                   {Math.round(totalChange)} %
                 </strong>{" "}
                 gestiegen. MietCheck vergleicht deine Miete mit dem amtlichen
-                Mietspiegel und dem Markt in deinem Bezirk — adressgenau, in
-                30 Sekunden, ausschließlich aus offiziellen Quellen.
+                Mietspiegel und dem Markt — adressgenau, in 30 Sekunden,
+                ausschließlich aus offiziellen Quellen.
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -160,7 +168,11 @@ export default async function Home() {
           <Stagger as="dl" className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-4">
             {[
               {
-                value: <CountUp value={stats.wohnlagenAddresses} />,
+                value: (
+                  <>
+                    <CountUp value={stats.wohnlagenAddresses} />+
+                  </>
+                ),
                 label: "Adressen mit amtlicher Wohnlage",
               },
               {
@@ -255,8 +267,7 @@ export default async function Home() {
         </section>
 
         {/* ── 02 Two yardsticks ────────────────────────────────────────── */}
-        {example && (
-          <section className="border-y border-border/70 bg-muted/40">
+        <section className="border-y border-border/70 bg-muted/40">
             <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
               <Reveal>
                 <p className="eyebrow">02 — Markt gegen Recht</p>
@@ -271,7 +282,7 @@ export default async function Home() {
                 </p>
                 <ul className="mt-8 grid gap-3 text-sm">
                   {[
-                    `Wohnlage aus ${NUM.format(stats.wohnlagenAddresses)} amtlich klassifizierten Adressen`,
+                    `Wohnlage aus über ${NUM.format(stats.wohnlagenAddresses)} amtlich klassifizierten Adressen`,
                     `Passende Zeile aus ${stats.mietspiegelRows} Mietspiegel-Feldern`,
                     "Markt-Median deines Bezirks als Einordnung",
                   ].map((item) => (
@@ -292,16 +303,60 @@ export default async function Home() {
                 </Link>
               </Reveal>
               <Reveal delay={0.1}>
-                <YardstickChart example={example} marketMean={cityMean[last]} marketYear={last} />
+                <YardstickChart example={MIETSPIEGEL_EXAMPLE} marketMean={cityMean[last]} marketYear={last} />
               </Reveal>
             </div>
-          </section>
-        )}
+        </section>
 
-        {/* ── 03 Tools ─────────────────────────────────────────────────── */}
+        {/* ── 03 Regensburg ────────────────────────────────────────────── */}
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-24 sm:px-6 sm:pt-32 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
+          <Reveal className="surface order-last p-5 sm:p-7 lg:order-first">
+            <RentGrid shapes={regensburg.shapes} />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <p className="eyebrow">03 — Die zweite Stadt</p>
+            <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
+              Regensburg, auf 100 Meter genau.
+            </h2>
+            <p className="mt-6 text-lg text-pretty text-muted-foreground">
+              Hier zeigt die Karte nicht Inserate, sondern was Mieter wirklich zahlen:{" "}
+              {NUM.format(REGENSBURG_GRID.cells.length)} Zellen aus dem Zensus{" "}
+              {REGENSBURG_PAID.year}. Dazu rechnet der Mietspiegel 2026 mit Lage, Baujahr
+              und Ausstattung.
+            </p>
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-border py-5">
+              {[
+                ["gezahlt", REGENSBURG_PAID],
+                ["ortsüblich", REGENSBURG_CUSTOMARY],
+                ["verlangt", REGENSBURG_ASKED],
+              ].map(([label, figure]) => {
+                const { value, year } = figure as { value: number; year: number };
+                return (
+                  <div key={label as string}>
+                    <dt className="text-xs text-muted-foreground">
+                      {label as string} {year}
+                    </dt>
+                    <dd className="mt-1 font-mono text-2xl font-medium tabular-nums sm:text-3xl">
+                      {EUR2.format(value)} €
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+            <Link
+              href="/regensburg"
+              className="group mt-8 inline-flex h-11 items-center gap-2 rounded-full border border-foreground/15 bg-card px-5 text-sm font-medium shadow-sm transition-all hover:gap-3 hover:border-foreground/30"
+            >
+              Regensburg ansehen
+              <ArrowRight className="size-4" />
+            </Link>
+          </Reveal>
+        </section>
+
+        {/* ── 04 Tools ─────────────────────────────────────────────────── */}
         <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
           <Reveal className="max-w-2xl">
-            <p className="eyebrow">03 — Werkzeuge</p>
+            <p className="eyebrow">04 — Werkzeuge</p>
             <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
               Von ganz Deutschland bis zur Hausnummer.
             </h2>
@@ -322,23 +377,22 @@ export default async function Home() {
                   <Scale className="size-7 text-ember" strokeWidth={1.6} />
                   <h3 className="font-display mt-5 text-4xl">Fairness-Check</h3>
                   <p className="mt-3 max-w-sm text-pretty text-background/70">
-                    Adresse tippen, Fläche und Kaltmiete eintragen. Ergebnis
-                    gegen Mietspiegel und Markt, mit Hinweis auf die
-                    Mietpreisbremse.
+                    Adresse tippen, Fläche und Kaltmiete eintragen. Das Ergebnis
+                    zeigt Vergleichsmiete, Markt und jeden Rechenschritt.
                   </p>
                 </div>
                 {/* Mini result preview */}
                 <div className="relative mt-8 rounded-2xl bg-background/[0.07] p-4 ring-1 ring-background/10 backdrop-blur">
                   <div className="flex items-baseline justify-between">
                     <span className="font-mono text-2xl tabular-nums">13,71 €/m²</span>
-                    <span className="rounded-full bg-caution/20 px-2 py-0.5 text-xs font-medium text-caution">
-                      über Mittel + 10 %
+                    <span className="rounded-full bg-background/15 px-2.5 py-0.5 text-xs font-medium">
+                      über der Spanne
                     </span>
                   </div>
                   <div className="relative mt-4 h-2 rounded-full bg-gradient-to-r from-positive/50 via-caution/50 to-ember/60">
-                    <span className="absolute top-1/2 left-[72%] size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background ring-2 ring-ember transition-all duration-700 group-hover:left-[58%]" />
+                    <span className="absolute top-1/2 left-[96%] size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background ring-2 ring-ember transition-transform duration-500 group-hover:scale-125" />
                   </div>
-                  <div className="mt-2 flex justify-between font-mono text-[10px] text-background/50">
+                  <div className="mt-2 flex justify-between font-mono text-[10px] text-background/85">
                     <span>untere Spanne</span>
                     <span>Mittel</span>
                     <span>obere Spanne</span>
@@ -359,7 +413,7 @@ export default async function Home() {
                   <h3 className="mt-4 text-xl font-semibold tracking-tight">Interaktive Karte</h3>
                   <p className="mt-2 text-sm text-pretty text-muted-foreground">
                     Von der Deutschland-Übersicht in die Bezirke, mit
-                    Zeitregler {first}–{last}, Ranking und Detailpanel.
+                    Ranking und Details. Für Berlin mit Zeitregler {first}–{last}.
                   </p>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium">
                     Karte öffnen
@@ -409,7 +463,7 @@ export default async function Home() {
           </Stagger>
         </section>
 
-        {/* ── 04 Under the hood ────────────────────────────────────────── */}
+        {/* ── 05 Under the hood ────────────────────────────────────────── */}
         <section className="relative overflow-hidden border-y border-border/70 bg-card/60">
           <div
             className="bg-dot-grid pointer-events-none absolute inset-0 opacity-50 [mask-image:linear-gradient(to_bottom,transparent,black_30%,black_70%,transparent)]"
@@ -417,7 +471,7 @@ export default async function Home() {
           />
           <div className="relative mx-auto max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
             <Reveal className="max-w-2xl">
-              <p className="eyebrow">04 — Unter der Haube</p>
+              <p className="eyebrow">05 — Unter der Haube</p>
               <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
                 Vom amtlichen PDF bis auf deinen Bildschirm.
               </h2>
@@ -433,10 +487,10 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── 05 Sources & roadmap ─────────────────────────────────────── */}
+        {/* ── 06 Sources & roadmap ─────────────────────────────────────── */}
         <section className="mx-auto grid max-w-6xl gap-14 px-4 py-24 sm:px-6 sm:py-32 lg:grid-cols-2 lg:gap-16">
           <Reveal>
-            <p className="eyebrow">05 — Datenherkunft</p>
+            <p className="eyebrow">06 — Datenherkunft</p>
             <h2 className="font-display mt-4 text-4xl text-balance sm:text-5xl">
               Jeder Wert hat eine Quelle.
             </h2>
@@ -471,19 +525,19 @@ export default async function Home() {
           </Reveal>
 
           <Reveal delay={0.1}>
-            <p className="eyebrow">06 — Roadmap</p>
+            <p className="eyebrow">07 — Roadmap</p>
             <h2 className="font-display mt-4 text-4xl text-balance sm:text-5xl">
-              Berlin ist erst der Anfang.
+              Zwei Städte sind der Anfang.
             </h2>
             <ol className="relative mt-8 grid gap-0 border-l border-border pl-6">
               {[
                 { state: "live", text: `Karte mit Zeitregler ${first}–${last} und Bezirks-Ranking` },
-                { state: "live", text: "Fairness-Check mit Mietspiegel 2024 und Adress-Vorschlägen" },
+                { state: "live", text: "Fairness-Check mit Mietspiegel 2026 und Ausstattung" },
                 { state: "live", text: `${stats.bezirke} Bezirksseiten mit Verlauf und Vergleich` },
-                { state: "live", text: "Monatliche Auto-Ingestion mit Drift-Erkennung" },
-                { state: "next", text: "München, Hamburg und Köln" },
+                { state: "live", text: "Regensburg mit 100-Meter-Karte und eigenem Mietspiegel-Modell" },
+                { state: "live", text: "Monatlicher Import, tägliche Prüfung auf neue Ausgaben" },
+                { state: "next", text: "Hamburg, München und Köln" },
                 { state: "next", text: "Anonyme Community-Mieten in Karte und Ergebnis" },
-                { state: "later", text: "Sondermerkmale (Aufzug, EBK, Energie) im Mietspiegel-Check" },
               ].map((item) => (
                 <li key={item.text} className="relative pb-5 last:pb-0">
                   <span

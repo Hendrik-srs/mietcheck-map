@@ -1,4 +1,4 @@
-import { rentToColor, RENT_STOPS } from "@/lib/rent-color";
+import { RENT_DOMAIN, RENT_STOPS, rentToColor, type RentScale } from "@/lib/rent-color";
 import type { ShapeSet } from "@/lib/svg-shapes";
 
 /**
@@ -26,6 +26,7 @@ export function OgCard({
   shapes,
   values,
   highlightId,
+  scale: colorScale = RENT_DOMAIN,
 }: {
   eyebrow: string;
   title: string;
@@ -36,8 +37,10 @@ export function OgCard({
   shapes: ShapeSet;
   values: Record<string, number | undefined>;
   highlightId?: string;
+  scale?: RentScale;
 }) {
-  const mapWidth = 500;
+  // Berlin is wider than tall, Regensburg nearly square: fit both ways.
+  const mapWidth = Math.min(500, (460 * shapes.width) / shapes.height);
   const scale = mapWidth / shapes.width;
   return (
     <div
@@ -105,7 +108,7 @@ export function OgCard({
               <path
                 key={s.id}
                 d={s.d}
-                fill={muted ? "#2a3042" : rentToColor(values[s.id])}
+                fill={muted ? "#2a3042" : rentToColor(values[s.id], colorScale)}
                 stroke={INK}
                 strokeWidth={2}
                 fillRule="evenodd"
