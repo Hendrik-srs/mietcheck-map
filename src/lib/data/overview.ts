@@ -88,10 +88,9 @@ export async function getLandingStats(): Promise<LandingStats> {
 
   const countOf = async (
     table: string,
-    filter?: { column: string; value: string },
+    match: Record<string, string> = {},
   ): Promise<number> => {
-    let query = supabase.from(table).select("*", { count: "exact", head: true });
-    if (filter) query = query.eq(filter.column, filter.value);
+    const query = supabase.from(table).select("*", { count: "exact", head: true }).match(match);
     const { count, error } = await query;
     if (error) throw error;
     return count ?? 0;
@@ -106,8 +105,8 @@ export async function getLandingStats(): Promise<LandingStats> {
     sources,
     yearRange,
   ] = await Promise.all([
-    countOf("districts", { column: "level", value: "bezirk" }),
-    countOf("districts", { column: "level", value: "ortsteil" }),
+    countOf("districts", { city_id: "berlin", level: "bezirk" }),
+    countOf("districts", { city_id: "berlin", level: "ortsteil" }),
     countOf("berlin_wohnlagen"),
     countOf("berlin_mietspiegel_2024"),
     countOf("rent_data_points"),
