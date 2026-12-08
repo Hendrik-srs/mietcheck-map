@@ -166,6 +166,9 @@ läuft über den Parent-Bezirk) · `get_districts_overview(city_id, tolerance)`
 `/api/karte/[stadt]`) · `submit_crowdsourced_rent` (Service-Role-only, insert
 als pending) · `upsert_berlin_wohnlagen_batch` (Bulk-Ingest via JSONB).
 
+**Region:** `vercel.json` legt die Server-Funktionen nach Frankfurt (`fra1`), neben
+die Datenbank. Ohne die Datei laufen sie in Washington.
+
 **Rendering-Strategie:** Alle öffentlichen Seiten und `/api/karte/[stadt]` sind statisch prerendert mit ISR (`revalidate` 1 h – 1 d).
 Voraussetzung dafür ist `lib/supabase/static.ts` — ein Client **ohne**
 `cookies()`, denn `cookies()` zwingt eine Route in dynamisches Rendering.
