@@ -12,6 +12,7 @@ import {
   regensburgReference,
   type RegensburgFeature,
 } from "@/lib/mietspiegel/regensburg";
+import { useEarlyInput } from "@/lib/use-early-input";
 
 const EUR2 = new Intl.NumberFormat("de-DE", {
   minimumFractionDigits: 2,
@@ -52,6 +53,8 @@ export function MietspiegelLab() {
   const [district, setDistrict] = useState("Westenviertel");
   const [features, setFeatures] = useState<RegensburgFeature[]>([]);
 
+  const districtRef = useEarlyInput<HTMLSelectElement>(district, setDistrict);
+
   const at = (sizeSqm: number) =>
     regensburgReference({ stadtbezirk: district, baujahr: year, sizeSqm, features })!;
   const current = at(size);
@@ -86,7 +89,7 @@ export function MietspiegelLab() {
         />
         <label className="grid gap-2 text-sm font-medium">
           Stadtbezirk
-          <Select value={district} onChange={(e) => setDistrict(e.target.value)}>
+          <Select ref={districtRef} value={district} onChange={(e) => setDistrict(e.target.value)}>
             {DISTRICTS.map((name) => (
               <option key={name}>{name}</option>
             ))}
@@ -206,6 +209,7 @@ function Slider({
   max: number;
   onChange: (value: number) => void;
 }) {
+  const ref = useEarlyInput<HTMLInputElement>(String(value), (v) => onChange(Number(v)));
   return (
     <label className="grid gap-2 text-sm font-medium">
       <span className="flex items-baseline justify-between">
@@ -213,6 +217,7 @@ function Slider({
         <span className="font-mono text-base tabular-nums">{display}</span>
       </span>
       <input
+        ref={ref}
         type="range"
         min={min}
         max={max}

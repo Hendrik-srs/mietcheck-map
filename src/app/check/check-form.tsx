@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CITIES, CITY_IDS, isCityId, type CityId } from "@/lib/cities";
 import { parseGermanNumber } from "@/lib/parse-number";
+import { useEarlyInput } from "@/lib/use-early-input";
 import { runFairnessCheck, type CheckFormState } from "./actions";
 import { AddressInput } from "./address-input";
 import { CheckProgress } from "./check-progress";
@@ -205,6 +206,8 @@ function FormFields({
   // Size and rent are controlled so the price per m² can be previewed live.
   const [size, setSize] = useState(v.sizeSqm);
   const [rent, setRent] = useState(v.monthlyRent);
+  const sizeRef = useEarlyInput<HTMLInputElement>(size, setSize);
+  const rentRef = useEarlyInput<HTMLInputElement>(rent, setRent);
   const sizeNum = parseGermanNumber(size);
   const rentNum = parseGermanNumber(rent);
   const preview =
@@ -237,6 +240,7 @@ function FormFields({
           <Label htmlFor="sizeSqm">Wohnfläche</Label>
           <div className="relative">
             <Input
+              ref={sizeRef}
               id="sizeSqm"
               name="sizeSqm"
               inputMode="decimal"
@@ -259,6 +263,7 @@ function FormFields({
           <Label htmlFor="monthlyRent">Kaltmiete pro Monat</Label>
           <div className="relative">
             <Input
+              ref={rentRef}
               id="monthlyRent"
               name="monthlyRent"
               inputMode="decimal"

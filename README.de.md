@@ -65,14 +65,15 @@ einmal pro Bild.
 
 **Läuft weiter, wenn etwas ausfällt.** Ist der Kartendienst gesperrt, zeichnet die Karte
 ihre Bezirke ohne Straßen. Ohne WebGL verweist sie auf die Seiten mit denselben Daten. Das
-Beispiel im Check braucht keinen Adressdienst. Für jeden dieser Fälle gibt es einen Test.
+Beispiel im Check braucht keinen Adressdienst. Was man tippt, bevor die Skripte geladen sind,
+geht nicht verloren. Für jeden dieser Fälle gibt es einen Test.
 
 **Datenschutz.** Die Adresssuche läuft über den eigenen Server, die IP der Besucher
 erreicht keinen Drittanbieter. Adressen werden nicht gespeichert.
 
 ### Qualität
 
-83 Unit-Tests, 45 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
+83 Unit-Tests, 47 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
 und auf dem Handy, Barrierefreiheit jeder Seite nach WCAG 2.1 AA in Hell und Dunkel. Lighthouse auf dem
 Handy-Profil (7. Dezember 2026, Median aus drei Läufen): 100 für Barrierefreiheit, Best
 Practices und SEO auf jeder Seite, Performance 92 bis 99, auf der WebGL-Karte 63, weil

@@ -370,6 +370,11 @@ in fremden Netzen.
   ist berechnet (`lib/data/trace.ts` + dieselben Funktionen wie im Check).
 - **Zahlenfelder** sind Textfelder mit `parseGermanNumber`: `type="number"` liest
   „1.250“ als 1,25.
+- **Tippen vor dem Laden:** Das HTML ist vor den Skripten da. Was man in dieser
+  Lücke in kontrollierte Felder tippte, löschte React beim nächsten Rendern.
+  `use-early-input.ts` übernimmt den Text beim Start; `e2e/langsam.spec.ts` hält
+  die Skripte künstlich zurück. Gefunden haben es die langsameren Rechner auf
+  GitHub. Neue kontrollierte Felder auf statischen Seiten brauchen den Hook.
 - **PDF:** kein PDF-Generator, sondern ein Druck-Stylesheet und `window.print()`.
 - **Sicherheits-Header** in `next.config.ts`. Neue externe Quellen im Browser müssen
   in die CSP, sonst sind sie still blockiert (die Seiten-Tests schlagen dann an).

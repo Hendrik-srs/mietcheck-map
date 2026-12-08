@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test.beforeEach(({ page }) => {
+test.beforeEach(({ page, browserName }, { title }) => {
+  // There the page shows its "no WebGL" notice, which has its own test.
+  test.skip(
+    browserName === "firefox" && Boolean(process.env.CI) && !title.startsWith("ohne WebGL"),
+    "Firefox auf GitHubs Linux-Rechnern hat kein WebGL",
+  );
   page.on("pageerror", (error) => {
     throw error;
   });

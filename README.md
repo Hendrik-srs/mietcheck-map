@@ -79,7 +79,8 @@ background. Only the check itself and the address search run on demand.
 
 **Still works when something doesn't.** With the tile server blocked the map draws its
 districts without streets; without WebGL it points to the same data as pages; the example
-check needs no geocoder. Each of these is a test.
+check needs no geocoder; text typed before the scripts have loaded survives. Each of these
+is a test.
 
 **Privacy by design.** The address search runs through the app's own server, so a
 visitor's IP never reaches the geocoder. Addresses are not stored.
@@ -89,7 +90,7 @@ visitor's IP never reaches the geocoder. Addresses are not stored.
 | | |
 |---|---|
 | Unit tests | 83 (Vitest): scoring rules, both rent indices, number input, projections, timeline |
-| Browser tests | 45 scenarios in Chrome, most of them also in Firefox, Safari and on phones (Playwright) |
+| Browser tests | 47 scenarios in Chrome, most of them also in Firefox, Safari and on phones (Playwright) |
 | Accessibility | every page scanned for WCAG 2.1 AA in light and dark (axe) |
 | Lighthouse (phone) | 100 for accessibility, best practices and SEO on every page; performance 92–99, on the WebGL map 63 |
 

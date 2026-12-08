@@ -6,6 +6,7 @@ import { Loader2, MapPin, Milestone } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import type { AddressSuggestion } from "@/app/api/adress-vorschlaege/route";
 import { CITIES, type CityId } from "@/lib/cities";
+import { useEarlyInput } from "@/lib/use-early-input";
 
 /**
  * Address field with type-ahead.
@@ -98,7 +99,7 @@ export function AddressInput({
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, []);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useEarlyInput<HTMLInputElement>(value, setValue);
 
   const choose = (suggestion: AddressSuggestion) => {
     if (suggestion.kind === "street") {
