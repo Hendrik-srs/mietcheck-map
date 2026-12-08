@@ -91,7 +91,7 @@ export default async function Home() {
             aria-hidden
           />
           <div
-            className="pointer-events-none absolute -top-48 right-[-15%] size-[720px] rounded-full bg-ember/20 blur-[140px] dark:bg-ember/15"
+            className="glow -top-80 right-[-26%] size-[1040px] dark:[--glow:17%]"
             aria-hidden
           />
 
@@ -484,6 +484,13 @@ export default async function Home() {
             <div className="mt-16">
               <Pipeline />
             </div>
+            <Link
+              href="/projekt"
+              className="group mt-14 inline-flex h-11 items-center gap-2 rounded-full border border-foreground/15 bg-card px-5 text-sm font-medium shadow-sm transition-all hover:gap-3 hover:border-foreground/30"
+            >
+              Wie es funktioniert, Schritt für Schritt
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
         </section>
 
@@ -573,7 +580,7 @@ export default async function Home() {
         <section className="px-4 pb-24 sm:px-6">
           <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-foreground px-6 py-16 text-center text-background sm:px-12 sm:py-20">
             <div
-              className="pointer-events-none absolute inset-x-0 -bottom-40 mx-auto h-80 w-[80%] rounded-full bg-ember/40 blur-[100px]"
+              className="glow inset-x-0 -bottom-72 mx-auto h-[36rem] w-full [--glow:55%]"
               aria-hidden
             />
             <div className="relative">

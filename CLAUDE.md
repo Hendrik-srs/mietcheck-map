@@ -1,4 +1,4 @@
-Workflow-Guide → docs/WORKFLOW.md
+Workflow-Guide → .claude/WORKFLOW.md
 
 @AGENTS.md
 
@@ -32,6 +32,8 @@ OG-Bilder mit Karte, Vitest + CI-Workflow
 (`src/lib/mietspiegel/`), `/regensburg` mit 100-m-Zensusraster, Ausstattung im
 Check, Karte mit zwei Städten, Playwright + axe + Lighthouse nach jedem
 Deployment (`live.yml`), README englisch + deutsch mit Demo-GIF
+· **Vorzeigbar Dez. 2026**: `/projekt`, Ergebnis als PDF, Tests auch in Safari +
+Firefox, Ausfallsicherheit der Karte, Fehlerseiten, Sicherheits-Header
 
 **Was als nächstes ansteht** (in Prioritätsreihenfolge):
 1. **Phase 6** — nächste Stadt, Hamburg zuerst (Datenlage in der ROADMAP)
@@ -118,14 +120,15 @@ src/
 │   │   ├── check-form.tsx        # Städtewahl, Demo, Live-Vorschau
 │   │   ├── feature-fields.tsx    # Ausstattung je Stadt
 │   │   └── result-panel.tsx      # Urteil, Maßstäbe, Rechnung
-│   ├── quellen/page.tsx · opengraph-image.tsx · sitemap.ts · robots.ts
+│   ├── projekt/                  # So ist es gebaut (berechnete Beispielanfrage, Messwerte)
+│   ├── quellen/ · error.tsx · global-error.tsx · not-found.tsx · opengraph-image.tsx
 │   └── api/
 │       ├── karte/[stadt]/        # statisches JSON: Grenzen + Werte der Karte
 │       └── adress-vorschlaege/   # Photon-Proxy
 ├── components/
-│   ├── landing/ · charts/ · motion/ · ui/ (nur input, label)
+│   ├── landing/ · charts/ · motion/ · ui/ (nur input, label, select)
 │   ├── regensburg/               # rent-grid (Server), grid-inspector, rent-levels, mietspiegel-lab
-│   └── map/                      # rent-map(-inner), map-poster, map-layers, map-panels
+│   └── map/                      # rent-map(-inner), use-basemap, map-poster, map-layers, map-panels
 └── lib/
     ├── cities.ts                 # Städteverzeichnis: Grenzen, Wording, Demo, Links
     ├── mietspiegel/              # berlin.ts, regensburg.ts + JSON, types.ts (RentReference)
@@ -134,7 +137,7 @@ src/
     ├── rent-color.ts             # Farbskalen: Angebot 6–21 €, gezahlt 6–13 €
     ├── rent-grid.ts · projections.ts · geo-projection.ts · svg-shapes.ts · timeline.ts
     ├── data/                     # DB-Zugriffe; city-map.ts (Karte), regensburg.ts/.json
-    └── supabase/{browser,server,static,admin}.ts
+    └── supabase/{server,static,admin}.ts
 
 scripts/ingest/                   # berlin-{districts,ortsteile,ibb,wohnlagen}, regensburg
 scripts/extract/                  # Mietspiegel-PDF → JSON, mit Plausibilitätsprüfung
@@ -278,7 +281,8 @@ npm run build                     # Production-Build (lokal vor Push verifiziere
 npm run lint                      # ESLint
 npm run start                     # Production-Server (lokal nach build)
 npm test                          # Unit-Tests (Vitest)
-npm run test:e2e                  # Browser-Tests gegen Port 3100 (vorher build)
+npm run test:e2e                  # Browser-Tests gegen Port 3100 (vorher build, ~4 Min,
+                                  # einmalig: npx playwright install webkit firefox)
 npm run lighthouse                # Lighthouse auf der Live-Seite
 npm run drift-check               # gibt es neue Ausgaben der Quellen?
 

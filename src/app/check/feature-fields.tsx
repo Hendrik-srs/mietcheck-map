@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 
+import { Select } from "@/components/ui/select";
 import type { CityId } from "@/lib/cities";
 import { BERLIN_FEATURE_GROUPS } from "@/lib/mietspiegel/berlin";
 import {
@@ -110,9 +111,6 @@ function RegensburgFeatures() {
       return next;
     });
 
-  const selectClass =
-    "h-10 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ember";
-
   return (
     <div className="grid gap-5">
       {(Object.keys(GROUP_LABEL) as FeatureGroup[]).map((group) => (
@@ -142,32 +140,30 @@ function RegensburgFeatures() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5 text-sm font-medium">
           Bodenbelag
-          <select
+          <Select
             name="boden"
             value={floor}
             onChange={(e) => setFloor(e.target.value)}
-            className={`${selectClass} font-normal`}
           >
             {REGENSBURG_FLOORS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Seit 2020 modernisiert
-          <select
+          <Select
             name="modernisierungen"
             value={measures}
             onChange={(e) => setMeasures(e.target.value)}
-            className={`${selectClass} font-normal`}
           >
             <option value="0">nichts davon</option>
             <option value="1">eins von Bad, Elektrik, Boden</option>
             <option value="2">zwei davon</option>
             <option value="3">alle drei</option>
-          </select>
+          </Select>
         </label>
       </div>
     </div>

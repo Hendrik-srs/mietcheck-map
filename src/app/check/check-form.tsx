@@ -4,10 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Loader2, Sparkles } from "lucide-react";
 
-import type { AddressSuggestion } from "@/app/api/adress-vorschlaege/route";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CITIES, CITY_IDS, isCityId, type CityId } from "@/lib/cities";
+import { parseGermanNumber } from "@/lib/parse-number";
 import { runFairnessCheck, type CheckFormState } from "./actions";
 import { AddressInput } from "./address-input";
 import { CheckProgress } from "./check-progress";
@@ -76,7 +76,6 @@ function CheckForm({
   const [state, formAction, pending] = useActionState(runFairnessCheck, initialState);
   const [prefill, setPrefill] = useState<Prefill | null>(null);
   const [formKey, setFormKey] = useState(0);
-  const [demoLoading, setDemoLoading] = useState(false);
   const [highlightSubmit, setHighlightSubmit] = useState(false);
   /** The state the demo replaced — its errors belong to the old input. */
   const [staleState, setStaleState] = useState<CheckFormState | null>(null);
@@ -87,26 +86,10 @@ function CheckForm({
     if (result) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [result]);
 
-  const fillDemo = async () => {
-    setDemoLoading(true);
-    let picked: Prefill["picked"] = null;
-    let address = demo.address;
-    try {
-      const query = new URLSearchParams({ q: demo.address, stadt: cityId });
-      const res = await fetch(`/api/adress-vorschlaege?${query}`);
-      const body = (await res.json()) as { suggestions: AddressSuggestion[] };
-      const hit = body.suggestions.find((s) => s.kind === "address" && s.lat != null);
-      if (hit && hit.lat != null && hit.lon != null) {
-        picked = { lat: hit.lat, lon: hit.lon };
-        address = hit.label;
-      }
-    } catch {
-      // The server geocodes the text instead.
-    }
-    setPrefill({ ...demo, address, picked });
+  const fillDemo = () => {
+    setPrefill({ ...demo, picked: { lat: demo.lat, lon: demo.lon } });
     setStaleState(state);
     setFormKey((k) => k + 1);
-    setDemoLoading(false);
     setHighlightSubmit(true);
     window.setTimeout(() => setHighlightSubmit(false), 2400);
   };
@@ -137,14 +120,10 @@ function CheckForm({
             <button
               type="button"
               onClick={fillDemo}
-              disabled={demoLoading || pending}
+              disabled={pending}
               className="group inline-flex items-center gap-1.5 rounded-full border border-ember/30 bg-ember-soft px-3.5 py-1.5 text-xs font-medium text-ember transition-all hover:border-ember/60 disabled:opacity-60"
             >
-              {demoLoading ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5 transition-transform group-hover:rotate-12" />
-              )}
+              <Sparkles className="size-3.5 transition-transform group-hover:rotate-12" aria-hidden />
               Beispiel ausfüllen
             </button>
           </div>
@@ -226,8 +205,8 @@ function FormFields({
   // Size and rent are controlled so the price per m² can be previewed live.
   const [size, setSize] = useState(v.sizeSqm);
   const [rent, setRent] = useState(v.monthlyRent);
-  const sizeNum = Number(size.replace(",", "."));
-  const rentNum = Number(rent.replace(",", "."));
+  const sizeNum = parseGermanNumber(size);
+  const rentNum = parseGermanNumber(rent);
   const preview =
     sizeNum > 5 && rentNum > 50 && Number.isFinite(rentNum / sizeNum) ? rentNum / sizeNum : null;
   const vsMarket = preview != null && market ? ((preview - market.value) / market.value) * 100 : null;
@@ -260,11 +239,9 @@ function FormFields({
             <Input
               id="sizeSqm"
               name="sizeSqm"
-              type="number"
               inputMode="decimal"
-              min="6"
-              max="999"
-              step="0.5"
+              autoComplete="off"
+              maxLength={12}
               required
               placeholder={city.demo.sizeSqm}
               value={size}
@@ -284,11 +261,9 @@ function FormFields({
             <Input
               id="monthlyRent"
               name="monthlyRent"
-              type="number"
               inputMode="decimal"
-              min="51"
-              max="19999"
-              step="1"
+              autoComplete="off"
+              maxLength={12}
               required
               placeholder={city.demo.monthlyRent}
               value={rent}
@@ -343,11 +318,9 @@ function FormFields({
         <Input
           id="buildingYear"
           name="buildingYear"
-          type="number"
           inputMode="numeric"
-          min="1800"
-          max="2099"
-          step="1"
+          autoComplete="off"
+          maxLength={4}
           placeholder={city.demo.buildingYear}
           defaultValue={v.buildingYear}
           aria-invalid={Boolean(e.buildingYear) || undefined}

@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
  */
 export function SiteHeader() {
   return (
-    <header className="glass sticky top-0 z-40 border-b border-border/70">
+    <header className="glass sticky print:hidden top-0 z-40 border-b border-border/70">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link
           href="/"
@@ -18,7 +18,8 @@ export function SiteHeader() {
           aria-label="MietCheck Map – Startseite"
         >
           <Logo className="size-7 transition-transform duration-500 ease-out group-hover:rotate-[-8deg] group-hover:scale-105" />
-          <span className="hidden min-[380px]:inline">
+          {/* On phones the links need the room; the mark alone is enough. */}
+          <span className="hidden min-[500px]:inline">
             MietCheck<span className="font-normal text-muted-foreground"> Map</span>
           </span>
         </Link>

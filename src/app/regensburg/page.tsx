@@ -49,7 +49,7 @@ export default async function RegensburgPage() {
         {/* ── Hero ─────────────────────────────────────────────────────── */}
         <section className="relative overflow-hidden">
           <div
-            className="pointer-events-none absolute -top-40 right-[-10%] size-[640px] rounded-full bg-ember/15 blur-[130px]"
+            className="glow -top-72 right-[-20%] size-[940px] [--glow:17%]"
             aria-hidden
           />
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-14">

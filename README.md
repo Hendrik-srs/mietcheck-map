@@ -7,7 +7,8 @@
 > openly licensed data — no scraping, every figure linked to its source.
 
 **Live:** [mietcheck-map.vercel.app](https://mietcheck-map.vercel.app) (in German) ·
-[Video, 35 s](docs/demo.mp4)
+[How it works](https://mietcheck-map.vercel.app/projekt) ·
+[Video, 35 s](public/demo.mp4)
 
 [![CI](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/ci.yml/badge.svg)](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/ci.yml)
 [![Live tests](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/live.yml/badge.svg)](https://github.com/Hendrik-srs/mietcheck-map/actions/workflows/live.yml)
@@ -27,7 +28,7 @@ lookup for you.
 
 | | |
 |---|---|
-| **Rent check** | Address, floor area and rent in; verdict out. The app finds the district and official location class, applies the 2026 Mietspiegel — optionally with the flat's features — and shows every step of the calculation. One click fills in an example. |
+| **Rent check** | Address, floor area and rent in; verdict out. The app finds the district and official location class, applies the 2026 Mietspiegel — optionally with the flat's features — and shows every step of the calculation. One click fills in an example, another saves the result as a PDF. |
 | **Berlin, 2012–2025** | Animated timeline of asking rents in all 12 districts, with a ranking that re-sorts itself as the years pass, and a page per district. |
 | **Regensburg, 100 m grid** | What tenants actually pay, drawn from 2,065 census cells, plus the rent index as an interactive model with sliders. |
 | **Interactive map** | From a view of Germany down to single districts, with timeline, ranking, tooltips and a detail panel that becomes a bottom sheet on phones. |
@@ -66,8 +67,8 @@ GiST index for the closest of more than 400,000 classified addresses, topology-p
 simplification for the map.
 
 **Small payloads.** The map's data for Berlin went from 250 KB inside the page to an
-18 KB static file. The 2,065 census cells are one SVG: zero-length lines with square
-caps, grouped by colour, instead of 2,065 `<rect>`s.
+18 KB static file. The 2,065 census cells are one SVG with a path per colour instead of
+2,065 `<rect>`s.
 
 **Animation without re-rendering.** The map timeline writes interpolated values into
 MapLibre feature state and the GPU recolours; the hero animation paints its SVG directly.
@@ -76,6 +77,10 @@ React renders once per year, not once per frame.
 **Static first.** Every page and the map data are prerendered and refreshed in the
 background. Only the check itself and the address search run on demand.
 
+**Still works when something doesn't.** With the tile server blocked the map draws its
+districts without streets; without WebGL it points to the same data as pages; the example
+check needs no geocoder. Each of these is a test.
+
 **Privacy by design.** The address search runs through the app's own server, so a
 visitor's IP never reaches the geocoder. Addresses are not stored.
 
@@ -83,8 +88,8 @@ visitor's IP never reaches the geocoder. Addresses are not stored.
 
 | | |
 |---|---|
-| Unit tests | 68 (Vitest): scoring rules, both rent indices, projections, timeline |
-| Browser tests | 35 scenarios on desktop, 31 of them also on a phone (Playwright) |
+| Unit tests | 83 (Vitest): scoring rules, both rent indices, number input, projections, timeline |
+| Browser tests | 45 scenarios in Chrome, most of them also in Firefox, Safari and on phones (Playwright) |
 | Accessibility | every page scanned for WCAG 2.1 AA in light and dark (axe) |
 | Lighthouse (phone) | 100 for accessibility, best practices and SEO on every page; performance 92–99, on the WebGL map 63 |
 
@@ -166,7 +171,7 @@ Apply the migrations in `supabase/migrations/` in order, then fill the database 
 
 ```
 src/
-├── app/                  routes: /, /check, /karte, /regensburg, /bezirke, /bezirk/[slug], /quellen
+├── app/                  routes: /, /check, /karte, /regensburg, /bezirke, /bezirk/[slug], /projekt, /quellen
 ├── components/           landing, map, charts, regensburg, motion
 └── lib/
     ├── cities.ts         everything that differs between cities

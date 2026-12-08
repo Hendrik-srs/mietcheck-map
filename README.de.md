@@ -7,7 +7,8 @@
 > offiziellen, frei nutzbaren Daten — kein Scraping, jeder Wert mit Quelle.
 
 **Live:** [mietcheck-map.vercel.app](https://mietcheck-map.vercel.app) ·
-[Video, 35 s](docs/demo.mp4)
+[So funktioniert es](https://mietcheck-map.vercel.app/projekt) ·
+[Video, 35 s](public/demo.mp4)
 
 ![Demo: Berliner Mieten von 2012 bis 2025, der Fairness-Check, die Karte und Regensburgs 100-Meter-Raster](docs/demo.gif)
 
@@ -15,7 +16,7 @@
 
 | | |
 |---|---|
-| **Fairness-Check** | Adresse, Fläche und Kaltmiete eingeben, Urteil bekommen. Die App bestimmt Bezirk und amtliche Wohnlage, rechnet mit dem Mietspiegel 2026, auf Wunsch samt Ausstattung, und zeigt jeden Rechenschritt. Ein Klick füllt ein Beispiel aus. |
+| **Fairness-Check** | Adresse, Fläche und Kaltmiete eingeben, Urteil bekommen. Die App bestimmt Bezirk und amtliche Wohnlage, rechnet mit dem Mietspiegel 2026, auf Wunsch samt Ausstattung, und zeigt jeden Rechenschritt. Ein Klick füllt ein Beispiel aus, ein weiterer speichert das Ergebnis als PDF. |
 | **Berlin, 2012–2025** | Animierte Zeitreise der Angebotsmieten in allen 12 Bezirken, mit einem Ranking, das sich mit den Jahren neu sortiert, und einer Seite je Bezirk. |
 | **Regensburg im 100-Meter-Raster** | Was Mieter wirklich zahlen, gezeichnet aus 2.065 Zensus-Zellen, dazu der Mietspiegel als Modell mit Schiebereglern. |
 | **Interaktive Karte** | Von der Deutschlandansicht bis zum einzelnen Bezirk, mit Zeitregler, Ranking, Tooltips und Detailpanel. |
@@ -55,20 +56,24 @@ einen GiST-Index für die nächste von über 400.000 klassifizierten Adressen, v
 Geometrien für die Karte.
 
 **Kleine Datenmengen.** Die Kartendaten für Berlin sind von 250 KB in der Seite auf eine
-statische Datei von 18 KB geschrumpft. Die 2.065 Zensus-Zellen sind ein einziges SVG aus
-Linien der Länge null mit quadratischen Enden.
+statische Datei von 18 KB geschrumpft. Die 2.065 Zensus-Zellen sind ein einziges SVG mit
+einem Pfad je Farbe.
 
 **Animation ohne Neuzeichnen.** Der Zeitregler schreibt Zwischenwerte in den *feature
 state* von MapLibre, die Grafikkarte färbt um. React rendert einmal pro Jahr, nicht
 einmal pro Bild.
+
+**Läuft weiter, wenn etwas ausfällt.** Ist der Kartendienst gesperrt, zeichnet die Karte
+ihre Bezirke ohne Straßen. Ohne WebGL verweist sie auf die Seiten mit denselben Daten. Das
+Beispiel im Check braucht keinen Adressdienst. Für jeden dieser Fälle gibt es einen Test.
 
 **Datenschutz.** Die Adresssuche läuft über den eigenen Server, die IP der Besucher
 erreicht keinen Drittanbieter. Adressen werden nicht gespeichert.
 
 ### Qualität
 
-68 Unit-Tests, 35 Browser-Szenarien auf dem Desktop, 31 davon auch auf dem Handy,
-Barrierefreiheit jeder Seite nach WCAG 2.1 AA in Hell und Dunkel. Lighthouse auf dem
+83 Unit-Tests, 45 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
+und auf dem Handy, Barrierefreiheit jeder Seite nach WCAG 2.1 AA in Hell und Dunkel. Lighthouse auf dem
 Handy-Profil (7. Dezember 2026, Median aus drei Läufen): 100 für Barrierefreiheit, Best
 Practices und SEO auf jeder Seite, Performance 92 bis 99, auf der WebGL-Karte 63, weil
 GitHubs Rechner keine Grafikkarte haben. Browser-Tests und Lighthouse laufen nach jedem

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 
+import { Select } from "@/components/ui/select";
 import {
   REGENSBURG_LAGE,
   REGENSBURG_LAST_YEAR,
@@ -85,15 +86,11 @@ export function MietspiegelLab() {
         />
         <label className="grid gap-2 text-sm font-medium">
           Stadtbezirk
-          <select
-            value={district}
-            onChange={(e) => setDistrict(e.target.value)}
-            className="h-11 w-full rounded-xl border border-input bg-card px-3 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ember"
-          >
+          <Select value={district} onChange={(e) => setDistrict(e.target.value)}>
             {DISTRICTS.map((name) => (
               <option key={name}>{name}</option>
             ))}
-          </select>
+          </Select>
         </label>
         <fieldset>
           <legend className="text-sm font-medium">Ausstattung</legend>

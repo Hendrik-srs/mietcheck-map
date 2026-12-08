@@ -2,13 +2,12 @@ import Link from "next/link";
 import { Code2 } from "lucide-react";
 
 import { Logo } from "@/components/logo";
+import { REPO_URL } from "@/lib/site";
 import { BERLIN_BEZIRKE } from "@/lib/slugs";
-
-const REPO_URL = "https://github.com/Hendrik-srs/mietcheck-map";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-auto border-t border-border/70 bg-muted/30">
+    <footer className="mt-auto print:hidden border-t border-border/70 bg-muted/30">
       <div className="mx-auto grid max-w-6xl gap-12 px-4 py-14 sm:px-6 lg:grid-cols-[1.1fr_2fr]">
         <div className="max-w-sm">
           <Link href="/" className="inline-flex items-center gap-2.5 font-semibold tracking-tight">
@@ -41,6 +40,7 @@ export function SiteFooter() {
                 ["/bezirke", "Berlin: alle Bezirke"],
                 ["/regensburg", "Regensburg"],
                 ["/quellen", "Datenquellen"],
+                ["/projekt", "Über das Projekt"],
               ].map(([href, label]) => (
                 <li key={href}>
                   <Link
@@ -60,7 +60,7 @@ export function SiteFooter() {
                 <li key={slug} className="min-w-0">
                   <Link
                     href={`/bezirk/${slug}`}
-                    className="block truncate text-muted-foreground transition-colors hover:text-foreground"
+                    className="block text-pretty text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {name}
                   </Link>

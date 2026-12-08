@@ -24,7 +24,15 @@ export interface City {
   mietspiegel: { short: string; validFrom: string };
   /** Where to get a rent checked for real. */
   advice: { name: string; url: string };
-  demo: { address: string; sizeSqm: string; monthlyRent: string; buildingYear: string };
+  /** Comes with coordinates, so the example works without the geocoder. */
+  demo: {
+    address: string;
+    lat: number;
+    lon: number;
+    sizeSqm: string;
+    monthlyRent: string;
+    buildingYear: string;
+  };
 }
 
 export const CITIES: Record<CityId, City> = {
@@ -42,6 +50,8 @@ export const CITIES: Record<CityId, City> = {
     advice: { name: "Berliner Mieterverein", url: "https://www.berliner-mieterverein.de/" },
     demo: {
       address: "Sonnenallee 100, 12045 Berlin",
+      lat: 52.48206,
+      lon: 13.43896,
       sizeSqm: "62",
       monthlyRent: "850",
       buildingYear: "1965",
@@ -61,6 +71,8 @@ export const CITIES: Record<CityId, City> = {
     advice: { name: "Mieterbund Regensburg", url: "https://www.mieterbund-regensburg.de/" },
     demo: {
       address: "Wahlenstraße 10, 93047 Regensburg",
+      lat: 49.01953,
+      lon: 12.0953,
       sizeSqm: "48",
       monthlyRent: "690",
       buildingYear: "1972",

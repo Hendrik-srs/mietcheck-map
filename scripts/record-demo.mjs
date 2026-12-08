@@ -1,24 +1,24 @@
 /**
- * Records the demo clip for the README.
+ * Records the demo clip. Run from the repository root.
  *
- *   node scripts/record-demo.mjs [baseUrl] [outDir]
+ *   node scripts/record-demo.mjs [baseUrl]
  *
  * Drives Chrome with Playwright, collects every frame it draws through the
- * DevTools screencast, and lets ffmpeg turn them into demo.mp4 and demo.gif.
+ * DevTools screencast, and lets ffmpeg turn them into public/demo.mp4 (project
+ * page) and docs/demo.gif (README).
  * Re-run it after design changes so the clip never shows an old version.
  *
  * Needs ffmpeg and an installed Chrome.
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { chromium } from "@playwright/test";
 
 const base = process.argv[2] ?? "http://localhost:3100";
-const out = process.argv[3] ?? "docs";
 const SIZE = { width: 1280, height: 800 };
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -194,11 +194,11 @@ const list = frames.map(({ file, at }, i) => {
 const listFile = join(dir, "frames.txt");
 writeFileSync(listFile, `${list.join("\n")}\nfile '${frames[frames.length - 1].file}'\n`);
 
-mkdirSync(out, { recursive: true });
 const ffmpeg = (...args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
-const mp4 = join(out, "demo.mp4");
+const mp4 = "public/demo.mp4";
+const gif = "docs/demo.gif";
 ffmpeg("-f", "concat", "-safe", "0", "-i", listFile, "-vf", "setpts=PTS/1.25,fps=30,scale=1280:-2:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-crf", "25", "-preset", "slow", "-movflags", "+faststart", mp4);
 // GitHub shows GIFs inline in a README; videos only as a link.
-ffmpeg("-i", mp4, "-vf", "setpts=PTS/1.5,fps=9,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", join(out, "demo.gif"));
+ffmpeg("-i", mp4, "-vf", "setpts=PTS/1.5,fps=9,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", gif);
 rmSync(dir, { recursive: true, force: true });
-console.log(`${frames.length} frames → ${mp4}, ${join(out, "demo.gif")}`);
+console.log(`${frames.length} frames → ${mp4}, ${gif}`);

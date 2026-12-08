@@ -41,15 +41,35 @@ import {
   regensburgReference,
 } from "@/lib/mietspiegel/regensburg";
 import type { RentReference } from "@/lib/mietspiegel/types";
+import { parseGermanNumber } from "@/lib/parse-number";
+
+/** A text field holding a number in German notation. */
+const numberField = (range: z.ZodNumber) => z.string().transform(parseGermanNumber).pipe(range);
 
 const schema = z.object({
   address: z.string().trim().min(5, "Bitte vollständige Adresse eingeben.").max(200),
-  sizeSqm: z.coerce.number().gt(5, "Wohnfläche zu klein.").lt(1000, "Wohnfläche zu groß."),
-  monthlyRent: z.coerce.number().gt(50, "Miete zu niedrig.").lt(20000, "Miete zu hoch."),
-  buildingYear: z.preprocess(
-    (v) => (v === "" || v == null ? undefined : v),
-    z.coerce.number().int().min(1800).max(2099).optional(),
+  sizeSqm: numberField(
+    z
+      .number({ error: "Bitte eine Zahl eingeben, zum Beispiel 62,5." })
+      .gt(5, "Wohnfläche zu klein.")
+      .lt(1000, "Wohnfläche zu groß."),
   ),
+  monthlyRent: numberField(
+    z
+      .number({ error: "Bitte eine Zahl eingeben, zum Beispiel 850." })
+      .gt(50, "Miete zu niedrig.")
+      .lt(20000, "Miete zu hoch."),
+  ),
+  buildingYear: z
+    .string()
+    .trim()
+    .regex(/^(\d{4})?$/, "Bitte vierstellig eingeben, zum Beispiel 1965.")
+    .transform((v) => (v === "" ? null : Number(v)))
+    // Regensburg's old town has houses from the 13th century, so no lower
+    // limit beyond the four digits.
+    .refine((v) => v == null || (v >= 1000 && v <= new Date().getFullYear() + 1), {
+      error: "Dieses Baujahr kann nicht stimmen.",
+    }),
 });
 
 type Field = "address" | "sizeSqm" | "monthlyRent" | "buildingYear" | "share" | "_form";
@@ -61,6 +81,8 @@ export interface SourceLink {
 
 export interface CheckResult {
   city: CityId;
+  /** ISO date, for the printed version. */
+  checkedAt: string;
   address: string;
   displayName: string;
   sizeSqm: number;
@@ -262,7 +284,7 @@ export async function runFairnessCheck(
     });
   }
   const { address, sizeSqm, monthlyRent } = parsed.data;
-  const buildingYear = parsed.data.buildingYear ?? null;
+  const { buildingYear } = parsed.data;
 
   const picked = coordinatesFromForm(formData, cityId);
   let place = picked ? { ...picked, displayName: address } : null;
@@ -333,6 +355,7 @@ export async function runFairnessCheck(
     status: "success",
     result: {
       city: cityId,
+      checkedAt: new Date().toISOString(),
       address,
       displayName: place.displayName,
       sizeSqm,

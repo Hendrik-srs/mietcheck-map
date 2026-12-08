@@ -50,11 +50,11 @@ export default async function CheckPage() {
 
       <main id="main" className="relative flex-1">
         <div
-          className="pointer-events-none absolute -top-32 left-1/2 h-80 w-[60rem] max-w-full -translate-x-1/2 rounded-full bg-ember/10 blur-[110px]"
+          className="glow print:hidden inset-x-0 -top-64 mx-auto h-[36rem] max-w-6xl [--glow:13%]"
           aria-hidden
         />
-        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-24 sm:px-6 sm:pt-16">
-          <div className="max-w-2xl animate-rise">
+        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-24 sm:px-6 sm:pt-16 print:p-0">
+          <div className="max-w-2xl animate-rise print:hidden">
             <p className="eyebrow inline-flex items-center gap-2">
               <Scale className="size-3.5" /> Fairness-Check · Berlin und Regensburg
             </p>
@@ -67,12 +67,12 @@ export default async function CheckPage() {
             </p>
           </div>
 
-          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14">
+          <div className="mt-12 grid items-start gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-14 print:mt-0 print:block">
             <div className="animate-rise [--rise:2.5rem]">
               <CheckExperience market={market} />
             </div>
 
-            <aside className="animate-rise [--rise:3.25rem] lg:sticky lg:top-24">
+            <aside className="animate-rise [--rise:3.25rem] print:hidden lg:sticky lg:top-24">
               <p className="eyebrow">So rechnen wir</p>
               <ol className="mt-5 grid gap-6">
                 {STEPS.map(({ icon: Icon, title, text }, i) => (

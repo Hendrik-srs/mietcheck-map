@@ -39,6 +39,7 @@ import {
 } from "./map-panels";
 import { BERLIN_STATE_ID, GERMANY_VIEW } from "./map-view";
 import type { CityMaps } from "./rent-map";
+import { useBasemap } from "./use-basemap";
 
 /**
  * The one interactive map.
@@ -62,10 +63,8 @@ const REGIONS: Region[] = [
 const PLAY_STEP_MS = 1100;
 const TWEEN_S = 0.75;
 
-const BASEMAP = {
-  light: "https://tiles.openfreemap.org/styles/positron",
-  dark: "https://tiles.openfreemap.org/styles/dark",
-} as const;
+/** Enter the map at the latest this long after the style is there. */
+const ARRIVE_AFTER_MS = 3500;
 
 /** Required by the tile provider and the OpenStreetMap licence. */
 const CREDITS = [
@@ -144,6 +143,7 @@ export default function RentMapInner({
 }) {
   const mapRef = useRef<MapRef>(null);
   const isDark = useIsDarkTheme();
+  const basemap = useBasemap(isDark);
   const desktop = useMediaQuery("(min-width: 1024px)");
 
   // ── Data ───────────────────────────────────────────────────────────────
@@ -291,6 +291,29 @@ export default function RentMapInner({
     }
   }, []);
 
+  /**
+   * Hands over from the still picture and flies in: a short, deliberate move
+   * from the country view into the city shows both levels in the first two
+   * seconds. MapLibre's `load` waits for every tile on screen, so on a slow
+   * line the timer gets there first.
+   */
+  const arrived = useRef(false);
+  const arrive = useCallback(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    onReady();
+    window.setTimeout(() => {
+      if (!selectedRef.current) flyToCity(initialCity());
+    }, 900);
+  }, [onReady, flyToCity, initialCity]);
+
+  const hasBasemap = basemap != null;
+  useEffect(() => {
+    if (!hasBasemap) return;
+    const timer = window.setTimeout(arrive, ARRIVE_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [hasBasemap, arrive]);
+
   // Playback: one year per step. "Playing" ends by itself at the last year
   // — derived, so no effect has to flip it back.
   const isPlaying = playing && hasTimeline && berlinYear < lastYear;
@@ -414,6 +437,11 @@ export default function RentMapInner({
   const selectedDistrict = selectedId ? byId.get(selectedId) : undefined;
   const hoveredDistrict = hovered ? byId.get(hovered) : undefined;
 
+  // Text on the map needs the basemap's fonts.
+  const canLabel = Boolean(basemap?.glyphs);
+
+  if (!basemap) return null;
+
   return (
     <>
       <Map
@@ -427,7 +455,7 @@ export default function RentMapInner({
         minZoom={4.5}
         maxZoom={16}
         style={{ width: "100%", height: "100%" }}
-        mapStyle={isDark ? BASEMAP.dark : BASEMAP.light}
+        mapStyle={basemap}
         // Only the layer you can actually see and aim at is clickable.
         interactiveLayerIds={showDistricts ? ["districts-fill"] : ["cities-dot", "states-fill"]}
         onClick={onClick}
@@ -441,12 +469,7 @@ export default function RentMapInner({
         onLoad={(event) => {
           hideBasemapStateLabels(event.target);
           applyFeatureState();
-          onReady();
-          // Fly in on arrival: a short, deliberate move from the country
-          // view into the city shows both levels in the first two seconds.
-          window.setTimeout(() => {
-            if (!selectedRef.current) flyToCity(initialCity());
-          }, 900);
+          arrive();
         }}
         // A style swap (light/dark) rebuilds all layers, so re-apply.
         onStyleData={(event) => hideBasemapStateLabels(event.target)}
@@ -464,19 +487,23 @@ export default function RentMapInner({
           <Layer {...sLayers.fill} />
           <Layer {...sLayers.line} />
         </Source>
-        <Source id="state-labels" type="geojson" data={stateLabelPoints}>
-          <Layer {...sLayers.label} />
-        </Source>
+        {canLabel && (
+          <Source id="state-labels" type="geojson" data={stateLabelPoints}>
+            <Layer {...sLayers.label} />
+          </Source>
+        )}
         <Source id="districts" type="geojson" data={districtShapes} promoteId="id">
           <Layer {...dLayers.fill} />
           <Layer {...dLayers.line} />
         </Source>
-        <Source id="district-labels" type="geojson" data={labelPoints}>
-          <Layer {...dLayers.label} />
-        </Source>
+        {canLabel && (
+          <Source id="district-labels" type="geojson" data={labelPoints}>
+            <Layer {...dLayers.label} />
+          </Source>
+        )}
         <Source id="cities" type="geojson" data={CITY_POINTS}>
           <Layer {...cLayers.dot} />
-          <Layer {...cLayers.label} />
+          {canLabel && <Layer {...cLayers.label} />}
         </Source>
       </Map>
 

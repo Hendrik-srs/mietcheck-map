@@ -28,9 +28,9 @@ export function RentGrid({
 }) {
   const { frame } = shapes;
   const { origin, cells } = REGENSBURG_GRID;
-  const layers = buildGridLayers(frame, origin, cells, CATHEDRAL);
   // A hair under full size leaves a grid line between neighbours.
   const size = cellSize(frame, CITIES.regensburg.center.lat) * 0.88;
+  const layers = buildGridLayers(frame, origin, cells, CATHEDRAL, size);
 
   return (
     <figure>
@@ -46,13 +46,12 @@ export function RentGrid({
               <path key={s.id} d={s.d} fillRule="evenodd" />
             ))}
           </g>
-          <g fill="none" strokeLinecap="square" strokeWidth={size / 2}>
+          <g>
             {layers.map((layer) => (
               <path
                 key={layer.key}
                 d={layer.d}
-                stroke={layer.color}
-                strokeWidth={size}
+                fill={layer.color}
                 className="animate-cell-in"
                 style={{ animationDelay: `${150 + layer.ring * 110}ms` }}
               />

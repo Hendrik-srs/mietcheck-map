@@ -5,10 +5,13 @@ import { PAID_RENT_DOMAIN, rentToColor } from "@/lib/rent-color";
 /**
  * Draws census cells into an SVG map.
  *
- * Two thousand `<rect>` elements would be 200 KB of markup. Instead every
- * cell is a zero-length line with a square cap: `M12.3 45.6h0` paints a full
- * square once the stroke is as wide as a cell. Cells of one colour share a
- * path, which brings the picture down to about 8 KB compressed.
+ * Two thousand `<rect>` elements would be 200 KB of markup. Instead all
+ * cells of one colour share a single path of small closed squares. The part
+ * that draws a square is the same text two thousand times, so it all but
+ * disappears in compression.
+ *
+ * An earlier version used zero-length lines with square caps, which is even
+ * shorter. Chrome and Firefox draw those as squares, Safari as little stars.
  */
 
 export interface GridCell {
@@ -57,9 +60,13 @@ export function buildGridLayers(
   origin: GridOrigin,
   cells: GridCell[],
   center: { lon: number; lat: number },
+  /** Edge length to draw; slightly under a full cell leaves grid lines. */
+  size: number,
 ): GridLayer[] {
   const [cx, cy] = toSvgPoint(frame, center.lon, center.lat);
   const ringWidth = cellSize(frame, center.lat) * RING_CELLS;
+  const s = size.toFixed(2);
+  const square = `h${s}v${s}h-${s}z`;
   const { min, max } = PAID_RENT_DOMAIN;
 
   const layers = new Map<string, GridLayer>();
@@ -79,7 +86,7 @@ export function buildGridLayers(
       };
       layers.set(key, layer);
     }
-    layer.d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`;
+    layer.d += `M${(x - size / 2).toFixed(1)} ${(y - size / 2).toFixed(1)}${square}`;
   }
   return [...layers.values()].sort((a, b) => a.ring - b.ring);
 }

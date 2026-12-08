@@ -317,8 +317,9 @@ Gezahlte Mieten haben eine eigene Farbskala (6–13 €), weil sie mit Berliner
 Angebotsmieten nicht vergleichbar sind; jede Legende nennt die Zahlen.
 
 **Rasterkarte als SVG** (`lib/rent-grid.ts`): 2.065 `<rect>` wären 200 KB
-Markup. Stattdessen Linien der Länge null mit quadratischen Enden
-(`M12.3 45.6h0`), je Farbe ein Pfad.
+Markup. Stattdessen je Farbe ein Pfad aus kleinen Quadraten. Die erste Fassung
+nutzte Linien der Länge null mit quadratischen Enden — in Safari wurden daraus
+kleine Sterne. Deshalb laufen die Browser-Tests jetzt auch in WebKit und Firefox.
 
 **Performance (Lighthouse, Handy, vorher → nachher, lokal gemessen):**
 Startseite 84 → 100, Karte 63 → 94.
@@ -350,6 +351,30 @@ Build in der CI: echte Datenbank, echtes CDN, keine Zugangsdaten.
   den Median mehrerer Läufe nehmen.
 - Tailwind v4: `--text-color-*` trennt Textfarbe von Füllfarbe. So ist
   `bg-ember` kräftig und `text-ember` trotzdem lesbar (≥ 4,5:1).
+
+---
+
+## Vorzeigbar machen (Dezember 2026) ✅
+
+**Anlass:** Das Projekt soll bei Bewerbungen gezeigt werden, auf fremden Geräten und
+in fremden Netzen.
+
+- **Safari und Firefox** in den Browser-Tests. Funktional war alles grün; erst
+  Screenshots zeigten die Sterne in der Regensburg-Karte. Merksatz: Grüne Tests
+  sagen nichts über das Aussehen. Bei neuen Zeichentricks in WebKit nachsehen.
+- **Ausfälle:** `use-basemap.ts` lädt den Kartenstil selbst (4 s Limit) und fällt
+  auf eine leere Fläche zurück. `arrive()` übergibt spätestens 3,5 s nach dem Stil,
+  statt auf MapLibres `load` zu warten, das jede Kachel braucht. Ohne WebGL kommt ein
+  Hinweis mit Links. Das Beispiel im Check bringt seine Koordinaten mit.
+- **`/projekt`:** erklärt den Aufbau auf der Website selbst. Die Beispielanfrage dort
+  ist berechnet (`lib/data/trace.ts` + dieselben Funktionen wie im Check).
+- **Zahlenfelder** sind Textfelder mit `parseGermanNumber`: `type="number"` liest
+  „1.250“ als 1,25.
+- **PDF:** kein PDF-Generator, sondern ein Druck-Stylesheet und `window.print()`.
+- **Sicherheits-Header** in `next.config.ts`. Neue externe Quellen im Browser müssen
+  in die CSP, sonst sind sie still blockiert (die Seiten-Tests schlagen dann an).
+- **Große `blur()`-Flächen** zeichnet Safari fleckig oder gar nicht → `.glow` ist ein
+  Verlauf.
 
 ---
 

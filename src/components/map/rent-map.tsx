@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { CITY_IDS, isCityId, type CityId } from "@/lib/cities";
 import type { CityMapData } from "@/lib/data/city-map";
@@ -19,6 +20,7 @@ export type CityMaps = Partial<Record<CityId, CityMapData>>;
  * the drawing and starts moving.
  */
 export function RentMap({ poster }: { poster: ReactNode }) {
+  const webgl = useSyncExternalStore(noSubscription, supportsWebGL, () => true);
   const [maps, setMaps] = useState<CityMaps>({});
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -42,6 +44,31 @@ export function RentMap({ poster }: { poster: ReactNode }) {
     }
     return () => controller.abort();
   }, []);
+
+  if (!webgl) {
+    return (
+      <>
+        <div className="absolute inset-0 opacity-40" aria-hidden>
+          {poster}
+        </div>
+        <div className="surface absolute top-1/2 left-1/2 z-10 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 p-6">
+          <p className="font-semibold">Dieser Browser kann die Karte nicht zeichnen.</p>
+          <p className="mt-2 text-sm text-pretty text-muted-foreground">
+            Sie braucht WebGL, und das ist hier abgeschaltet oder nicht vorhanden. Alle Werte
+            gibt es auch ohne Karte:
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <Link href="/bezirke" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background">
+              Berlin
+            </Link>
+            <Link href="/regensburg" className="inline-flex h-10 items-center rounded-full bg-foreground px-5 text-sm font-medium text-background">
+              Regensburg
+            </Link>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -70,6 +97,21 @@ export function RentMap({ poster }: { poster: ReactNode }) {
       )}
     </>
   );
+}
+
+const noSubscription = () => () => {};
+
+let webglSupport: boolean | undefined;
+
+/** Asked once: every probe creates a graphics context. */
+function supportsWebGL(): boolean {
+  if (webglSupport === undefined) {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    webglSupport = gl != null;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  return webglSupport;
 }
 
 /** `?stadt=regensburg` opens the map on that city. */

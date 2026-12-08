@@ -31,6 +31,7 @@ const PAGES = [
   { path: "/bezirke", performance: 90 },
   { path: "/bezirk/neukoelln", performance: 90 },
   { path: "/quellen", performance: 90 },
+  { path: "/projekt", performance: 90 },
   { path: "/karte", performance: 50 },
 ];
 const MINIMUM = { accessibility: 100, "best-practices": 95, seo: 100 };

@@ -28,6 +28,11 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel } },
     { name: "handy", use: { ...devices["Pixel 7"], channel }, testMatch: /(seiten|check)\.spec/ },
+    // Other engines: same paths, but the accessibility scan is the same
+    // everywhere and runs only once above.
+    { name: "safari", use: { ...devices["Desktop Safari"] }, grepInvert: /barrierefrei/ },
+    { name: "iphone", use: { ...devices["iPhone 15"] }, testMatch: /(seiten|check)\.spec/, grepInvert: /barrierefrei/ },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] }, grepInvert: /barrierefrei/ },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

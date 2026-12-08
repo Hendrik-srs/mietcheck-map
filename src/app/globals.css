@@ -274,6 +274,23 @@
     background-size: 22px 22px;
   }
 
+  /*
+   * Soft light behind a hero. A gradient, not a blurred circle: Safari drops
+   * or bands very large blurs, and they cost a lot to composite on phones.
+   */
+  .glow {
+    --glow: 22%;
+    pointer-events: none;
+    position: absolute;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--ember) var(--glow), transparent),
+      color-mix(in oklab, var(--ember) calc(var(--glow) * 0.55), transparent) 38%,
+      color-mix(in oklab, var(--ember) calc(var(--glow) * 0.18), transparent) 70%,
+      transparent
+    );
+  }
+
   /* Frosted surface for overlays on the map and the sticky header. */
   .glass {
     background: color-mix(in oklch, var(--background) 78%, transparent);
@@ -351,5 +368,40 @@
   }
   .range-ember:focus-visible::-webkit-slider-thumb {
     box-shadow: 0 0 0 4px var(--ember-soft);
+  }
+}
+
+/*
+ * Paper: always the light palette, no shadows, cards stay in one piece.
+ * Written outside the layers so it wins over the theme classes.
+ */
+@page {
+  margin: 16mm;
+}
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --background: white;
+    --foreground: oklch(0.2 0.018 262);
+    --card: white;
+    --card-foreground: oklch(0.2 0.018 262);
+    --muted: oklch(0.96 0 0);
+    --muted-foreground: oklch(0.42 0.016 262);
+    --border: oklch(0.82 0 0);
+    --ember-text: oklch(0.53 0.185 36);
+    --positive: oklch(0.5 0.12 160);
+    --caution: oklch(0.68 0.16 70);
+    --caution-text: oklch(0.47 0.12 55);
+    --destructive: oklch(0.53 0.2 27);
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    font-size: 10.5pt;
+  }
+  .surface {
+    box-shadow: none;
+    break-inside: avoid;
   }
 }

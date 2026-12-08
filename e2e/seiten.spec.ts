@@ -1,7 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const PAGES = ["/", "/check", "/regensburg", "/bezirke", "/bezirk/neukoelln", "/quellen", "/karte"];
+const PAGES = [
+  "/",
+  "/check",
+  "/regensburg",
+  "/bezirke",
+  "/bezirk/neukoelln",
+  "/quellen",
+  "/projekt",
+  "/karte",
+];
 
 /** Scrolls through once so everything that fades in on scroll is on screen. */
 async function revealAll(page: Page) {
@@ -20,6 +29,14 @@ for (const path of PAGES) {
   test(`${path}: keine Skriptfehler, nichts ragt seitlich heraus`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    // Anything the security policy blocks shows up here.
+    page.on("console", (message) => {
+      const text = message.text();
+      // Playwright's Safari logs this for any <video controls>, even on an
+      // otherwise empty page.
+      if (text.startsWith("Button failed to load, iconName")) return;
+      if (message.type() === "error") errors.push(text);
+    });
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -66,9 +83,24 @@ test("Regensburg: Regler verändert die Vergleichsmiete", async ({ page }) => {
   await expect(page.getByText("12,08", { exact: false }).first()).toBeVisible();
 });
 
+test("alle Städte sind auch auf schmalen Handys direkt erreichbar", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  for (const name of ["Karte", "Check", "Berlin", "Regensburg"]) {
+    await expect(nav.getByRole("link", { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("unbekannte Adresse zeigt die 404-Seite mit Auswegen", async ({ page }) => {
+  const response = await page.goto("/gibt-es-nicht");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("main").getByRole("link", { name: "Miete prüfen" })).toBeVisible();
+});
+
 test("Links zu allen Seiten im Fuß, Sitemap vollständig", async ({ page, request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  for (const path of ["/karte", "/check", "/bezirke", "/regensburg", "/quellen"]) {
+  for (const path of ["/karte", "/check", "/bezirke", "/regensburg", "/projekt", "/quellen"]) {
     expect(sitemap).toContain(path);
   }
   await page.goto("/");

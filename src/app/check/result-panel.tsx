@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Heart,
   Info,
+  Printer,
   RotateCcw,
 } from "lucide-react";
 
@@ -19,6 +20,8 @@ import { CITIES } from "@/lib/cities";
 import { bezirkSlugForName } from "@/lib/slugs";
 import type { CheckResult, SourceLink } from "./actions";
 import { EASE, eur, eur2, pct } from "./format";
+
+const DATE = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
 interface Style {
   ring: string;
@@ -112,6 +115,13 @@ export function ResultPanel({ result, onReset }: { result: CheckResult; onReset:
       animate="show"
       data-testid="check-result"
     >
+      {/* Letterhead, on paper only. */}
+      <div className="hidden items-baseline justify-between border-b border-foreground pb-3 text-sm print:flex">
+        <p>
+          <strong>MietCheck Map</strong> · Mietvergleich {city.name}
+        </p>
+        <p>{DATE.format(new Date(result.checkedAt))} · mietcheck-map.vercel.app</p>
+      </div>
       {result.shared && (
         <motion.div
           variants={rise}
@@ -126,7 +136,7 @@ export function ResultPanel({ result, onReset }: { result: CheckResult; onReset:
       )}
 
       {/* 1 — The answer, with the number it rests on. */}
-      <motion.section variants={rise} className={`surface overflow-hidden ring-2 ${lead.ring}`}>
+      <motion.section variants={rise} className={`surface overflow-hidden ring-2 ${lead.ring} print:ring-0`}>
         <div className="px-5 pt-6 sm:px-8 sm:pt-8">
           <h2
             className={`inline-flex items-center gap-2 rounded-full ${lead.bg} px-3 py-1 ${lead.text}`}
@@ -292,7 +302,12 @@ export function ResultPanel({ result, onReset }: { result: CheckResult; onReset:
         </div>
       </motion.section>
 
-      <motion.div variants={rise} className="flex flex-wrap gap-3">
+      <p className="hidden text-xs print:block">
+        Orientierung nach amtlichen Daten, keine Rechtsberatung. Ausnahmen der Mietpreisbremse wie
+        die Miete des Vormieters oder eine umfassende Modernisierung sind nicht berücksichtigt.
+      </p>
+
+      <motion.div variants={rise} className="flex flex-wrap gap-3 print:hidden">
         <button
           type="button"
           onClick={onReset}
@@ -300,6 +315,14 @@ export function ResultPanel({ result, onReset }: { result: CheckResult; onReset:
         >
           <RotateCcw className="size-4" aria-hidden />
           Neue Prüfung
+        </button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-card px-5 text-sm font-medium transition-colors hover:border-foreground/30"
+        >
+          <Printer className="size-4" aria-hidden />
+          Als PDF speichern
         </button>
         <Link
           href={districtHref}
