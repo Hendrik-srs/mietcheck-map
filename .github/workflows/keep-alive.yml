@@ -2,8 +2,9 @@ name: keep-alive
 
 # Two responsibilities:
 #
-# 1. Daily ping to /karte → triggers a Supabase rpc → resets the
-#    7-day "free project pauses" timer.
+# 1. Daily query against the database → resets Supabase's 7-day "free
+#    project pauses" timer. Asked directly: the site's pages are static and
+#    would keep answering 200 from the cache even if the database were gone.
 #
 # 2. Monthly heartbeat commit (toggles a single character in
 #    .github/heartbeat.txt) → resets GitHub's 60-day "scheduled
@@ -35,7 +36,18 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Ping /karte (Supabase keep-alive)
+      - name: Query the database (Supabase keep-alive)
+        env:
+          URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          cities=$(curl -sSf --retry 3 --retry-all-errors --max-time 30 \
+            "$URL/rest/v1/cities?select=id" -H "apikey: $KEY")
+          echo "Database answered: $cities"
+          [[ "$cities" == *berlin* ]]
+
+      - name: Check that the site answers
         run: |
           set -euo pipefail
           URL="https://mietcheck-map.vercel.app/karte"

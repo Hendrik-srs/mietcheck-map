@@ -62,6 +62,11 @@ first version guessed URLs, got a 404 every day and reported "nothing new" while
 replaced its Mietspiegel. Now each probe must first find the edition already in use, and
 fails loudly if it can't.
 
+**No guessing at addresses.** A geocoder always returns its best guess: a typo in the
+street once moved number 100 to number 255. A hit now has to show the same street and house
+number, and an address that exists several times is asked back. With a postcode the check
+uses Berlin's official address list from its own database and no geocoder at all.
+
 **PostGIS where it belongs.** Point-in-polygon for the district, nearest neighbour over a
 GiST index for the closest of more than 400,000 classified addresses, topology-preserving
 simplification for the map.
@@ -89,8 +94,8 @@ visitor's IP never reaches the geocoder. Addresses are not stored.
 
 | | |
 |---|---|
-| Unit tests | 83 (Vitest): scoring rules, both rent indices, number input, projections, timeline |
-| Browser tests | 47 scenarios in Chrome, most of them also in Firefox, Safari and on phones (Playwright) |
+| Unit tests | 109 (Vitest): scoring rules, both rent indices, address matching, number input, projections, timeline |
+| Browser tests | 51 scenarios in Chrome, most of them also in Firefox, Safari and on phones (Playwright) |
 | Accessibility | every page scanned for WCAG 2.1 AA in light and dark (axe) |
 | Lighthouse (phone) | 100 for accessibility, best practices and SEO on every page; performance 92–99, on the WebGL map 63 |
 

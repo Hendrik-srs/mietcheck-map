@@ -11,13 +11,14 @@
 | Wahl | Warum |
 |---|---|
 | **Next.js 16 (App Router) + TypeScript** | Meistgefragter DE-Stack 2026, gut fürs Portfolio/CV. Server Components reduzieren Client-Bundle. |
-| **Tailwind CSS v4 + shadcn/ui** | Schnelle, professionelle UI ohne Designer. shadcn-Variante = base-ui (nicht Radix). |
+| **Tailwind CSS v4** | Eigene Komponenten im eigenen Design-System. Anfangs mit shadcn/ui, beim Redesign im Dezember 2026 entfernt. |
 | **Supabase (Postgres + PostGIS)** | Auth + DB + Storage in einem, RLS für Security, Frankfurt-Region für DSGVO. PostGIS für Geo-Queries (Heatmaps, Proximity). |
 | **MapLibre GL JS** (via react-map-gl@8) | Open Source, keine Mapbox-Token-Kosten. |
 | **OpenFreeMap** (Tiles) | Kostenlos, kein API-Key, kein Account, keine Limits — der einzige Tile-Provider mit dieser Kombi. Verworfen: MapTiler (verlangt Account+Key). |
-| **Recharts** | De-facto-Standard für Charts in React, schlanke API. |
+| **Eigenes SVG für Diagramme** | Anfangs Recharts. Beim Redesign ersetzt: weniger JavaScript, volle Kontrolle über Animation und Barrierefreiheit. |
+| **Photon** (Adresssuche) | OpenStreetMap-Geocoder, für Vorschläge beim Tippen gebaut, ohne Schlüssel. Löste Nominatim ab, das diese Nutzung ausschließt. |
 | **Vercel** | Free-Tier-Hosting, Auto-Deploy bei jedem Push, Preview-URLs. Backup-Plan: Cloudflare Pages (kein "non-commercial"-Constraint). |
-| **GitHub Actions** | Cron-Jobs für Keep-Alive (läuft) + zukünftig Daten-Ingestion. |
+| **GitHub Actions** | Monatlicher Import, tägliche Prüfung auf neue Ausgaben, Keep-Alive, Tests nach jedem Deployment. |
 | **exceljs** (statt SheetJS/xlsx) | xlsx hat ungefixte high-severity Vulns (ReDoS, Prototype Pollution). exceljs hat nur eine moderate via uuid — akzeptabel für Script-only Dependency. |
 | **Push direkt nach `main`** (kein PR) | Solo-Builder, direkter Deploy-Flow gewünscht. PR-Step käme erst mit externen Mitwirkenden. |
 | **Migrations manuell im Supabase SQL Editor** | Supabase CLI absichtlich noch nicht eingerichtet. Workflow: Migration schreiben → User kopiert in Editor → "Success. No rows returned" → weitermachen. |
@@ -98,6 +99,9 @@
   Vergleichsmiete) → Phase 2.2b.
 
 ---
+
+> Die folgenden Abschnitte beschreiben den Stand von damals. Das Redesign vom
+> Dezember 2026 hat Karte, Diagramme und Check ersetzt (weiter unten).
 
 ## Phase 3.1–3.4 — Interaktive Karte `/karte` ✅
 
@@ -383,6 +387,36 @@ in fremden Netzen.
 
 ---
 
+## Prüfrunde vor dem Vorzeigen (22. Dezember 2026) ✅
+
+**Anlass:** Bewerbungsgespräch. Gesucht wurden Fehler, die grüne Tests nicht zeigen,
+durch Bedienen der Live-Seite mit falschen, halben und ungewöhnlichen Eingaben.
+
+- **Adresssuche** (`lib/address-match.ts`, `lib/address-search.ts`,
+  `lib/data/address-catalogue.ts`): Vorher zählte Photons erster Treffer. „Sonnenalle 100“
+  wurde zu Nr. 255, „Potsdamer Platz 1“ zu Marlene-Dietrich-Platz 1, „Hauptstraße 5“ gibt
+  es viermal, und Karl-Marx-Straße 12 fand Photon gar nicht. Jetzt:
+  1. Text zerlegen (Straße, Nummer, Buchstabe, Postleitzahl).
+  2. Mit Postleitzahl: `berlin_wohnlagen` fragen. Der Index beginnt mit `plz`, deshalb
+     geht es nur damit (76 ms statt Zeitüberschreitung).
+  3. Sonst Photon. Ein Treffer zählt nur, wenn Straße (ein Tippfehler je acht Buchstaben)
+     und Hausnummer stimmen. Mehrere Postleitzahlen → nachfragen statt raten.
+  4. Kennt Photon nur die Straße, liefert sie die Postleitzahl für Schritt 2.
+- **Ausfall von Photon:** Beim Messen sperrte der Dienst die Leitung nach wenigen Dutzend
+  Anfragen. Adressen mit Postleitzahl funktionieren jetzt trotzdem, sonst sagt die Meldung,
+  dass sie hilft. Merke: nie in Serie gegen Photon testen.
+- **Adresszahl:** Der Planner schätzte 402.893, es sind 400.505. „Über 402.000“ war also
+  falsch. Jetzt auf Zehntausend abgerundet.
+- **Formular:** Vorschläge schließen beim Verlassen des Felds, auch wenn die Antwort erst
+  danach kommt. Nach einem Fehler springt der Fokus ins erste falsche Feld.
+- **Prüfungen, die nichts merkten:** Der Keep-Alive rief nur eine statische Seite auf und
+  wäre auch ohne Datenbank grün geblieben, er fragt sie jetzt direkt. Ein offenes Issue
+  „Prüfung defekt“ verhinderte Meldungen über neue Ausgaben, es schließt sich jetzt selbst.
+- **„Eingelesen“ auf `/quellen`** zeigte den ersten Import. Die Skripte schreiben das Datum
+  jetzt bei jedem Lauf.
+
+---
+
 ## Keep-Alive-Infrastruktur ✅
 
 **Was**
@@ -391,7 +425,7 @@ in fremden Netzen.
 
 **Wie**
 - [`.github/workflows/keep-alive.yml`](../.github/workflows/keep-alive.yml) läuft täglich
-- Ping: einfache `select 1`-Query gegen Supabase REST
+- Ping: Abfrage der Tabelle `cities` über Supabase REST, danach ein Aufruf der Website
 - Heartbeat: alle 30 Tage editiert der Workflow [`.github/heartbeat.txt`](../.github/heartbeat.txt)
   und committet → GitHub sieht Repo-Aktivität → Workflow bleibt aktiv
 
@@ -433,4 +467,4 @@ Alle Tabellen: RLS aktiviert, public-read-Policy. Writes nur via admin-Client.
 - **Repo:** https://github.com/Hendrik-srs/mietcheck-map
 - **Supabase Region:** Frankfurt (DSGVO)
 - **Tile-Provider:** OpenFreeMap (Positron-Style)
-- **Geocoder:** Nominatim (OSM)
+- **Adresssuche:** Berlins amtliche Adressliste (eigene Datenbank), sonst Photon (OSM)

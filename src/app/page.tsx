@@ -477,8 +477,7 @@ export default async function Home() {
               </h2>
               <p className="mt-6 text-lg text-pretty text-muted-foreground">
                 Eine automatisierte Pipeline hält die Daten aktuell — ohne
-                Server, ohne laufende Kosten, und ohne einen einzigen
-                gescrapten Wert.
+                laufende Kosten und ohne einen einzigen gescrapten Wert.
               </p>
             </Reveal>
             <div className="mt-16">

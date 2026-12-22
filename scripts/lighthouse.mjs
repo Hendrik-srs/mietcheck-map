@@ -37,6 +37,20 @@ const PAGES = [
 const MINIMUM = { accessibility: 100, "best-practices": 95, seo: 100 };
 const CATEGORIES = ["performance", ...Object.keys(MINIMUM)];
 
+/** A red run should say why, not just that. */
+function explain(report, run) {
+  for (const id of Object.keys(MINIMUM)) {
+    for (const { id: audit, weight } of report.categories[id].auditRefs) {
+      const { score, title, details } = report.audits[audit];
+      if (!weight || score == null || score >= 0.9) continue;
+      console.log(`  Lauf ${run + 1}: ${audit} — ${title}`);
+      for (const { node } of (details?.items ?? []).slice(0, 5)) {
+        if (node) console.log(`    ${node.snippet}\n    ${node.explanation?.replace(/\s+/g, " ") ?? ""}`);
+      }
+    }
+  }
+}
+
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const dir = mkdtempSync(join(tmpdir(), "lighthouse-"));
 const rows = [];
@@ -73,6 +87,7 @@ try {
     const lcp = median(reports.map((r) => r.audits["largest-contentful-paint"].numericValue)) / 1000;
     rows.push([page.path, ...scores, `${lcp.toFixed(1)} s`]);
     console.log(page.path.padEnd(20), scores.join("  "), `LCP ${lcp.toFixed(1)} s`);
+    if (scores.some((s) => s.includes("✗"))) reports.forEach(explain);
   }
 } finally {
   rmSync(dir, { recursive: true, force: true });

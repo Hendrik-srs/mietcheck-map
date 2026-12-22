@@ -34,6 +34,9 @@ Check, Karte mit zwei Städten, Playwright + axe + Lighthouse nach jedem
 Deployment (`live.yml`), README englisch + deutsch mit Demo-GIF
 · **Vorzeigbar Dez. 2026**: `/projekt`, Ergebnis als PDF, Tests auch in Safari +
 Firefox, Ausfallsicherheit der Karte, Fehlerseiten, Sicherheits-Header
+· **Prüfrunde 22.12.2026** (vor dem Bewerbungsgespräch am 08.01.2027): Adresssuche
+ohne Raten und ohne Abhängigkeit von Photon, Fokus auf Formularfehler, 320 px,
+alle Bezirke beschriftet, ehrliche Prüf-Workflows
 
 **Was als nächstes ansteht** (in Prioritätsreihenfolge):
 1. **Phase 6** — nächste Stadt, Hamburg zuerst (Datenlage in der ROADMAP)
@@ -133,10 +136,11 @@ src/
     ├── cities.ts                 # Städteverzeichnis: Grenzen, Wording, Demo, Links
     ├── mietspiegel/              # berlin.ts, regensburg.ts + JSON, types.ts (RentReference)
     ├── assess.ts                 # Urteile Markt + Mietspiegel (getestet)
-    ├── address-search.ts         # Photon: Vorschläge und Geocoding
+    ├── address-search.ts         # Photon: Vorschläge; locateAddress für getippte Adressen
+    ├── address-match.ts          # Adresse zerlegen, Treffer prüfen (getestet)
     ├── rent-color.ts             # Farbskalen: Angebot 6–21 €, gezahlt 6–13 €
     ├── rent-grid.ts · projections.ts · geo-projection.ts · svg-shapes.ts · timeline.ts
-    ├── data/                     # DB-Zugriffe; city-map.ts (Karte), regensburg.ts/.json
+    ├── data/                     # DB-Zugriffe; city-map.ts (Karte), address-catalogue.ts, regensburg.ts/.json
     └── supabase/{server,static,admin}.ts
 
 scripts/ingest/                   # berlin-{districts,ortsteile,ibb,wohnlagen}, regensburg
@@ -217,7 +221,15 @@ Namen und lassen die Hausnummer folgen, Adress-Treffer schließen ab und
 liefern `lat`/`lon` als Hidden Fields mit — der Server spart den
 Geocode-Roundtrip und Tippfehler sind ausgeschlossen. Die Koordinaten kommen
 vom Client, werden also gegen Berlins Bounding-Box geprüft, sonst
-Fallback auf eine Photon-Suche mit dem getippten Text.
+`locateAddress()` mit dem getippten Text.
+
+**Getippte Adressen: prüfen statt raten.** `lib/address-match.ts` lässt einen Treffer
+nur gelten, wenn Straße (ein Tippfehler je acht Buchstaben) und Hausnummer stimmen;
+gleiche Adresse in mehreren Postleitzahlen → nachfragen. In Berlin kommt mit
+Postleitzahl zuerst `berlin_wohnlagen` dran (`lib/data/address-catalogue.ts`), ganz
+ohne Photon. Ohne Postleitzahl geht das nicht: der Index beginnt mit `plz`, sonst
+läuft die Abfrage in den Statement-Timeout. **Photon nie in Serie abfragen**, nach ein
+paar Dutzend Anfragen sperrt es die IP für Stunden; zum Testen `fetch` ersetzen.
 
 **Plausibilitätsband für Beiträge.** `PLAUSIBLE_RENT_PER_SQM` (3–60 €/m²)
 in `lib/data/crowdsourced.ts` und dieselbe Prüfung in

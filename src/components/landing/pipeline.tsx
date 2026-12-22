@@ -27,7 +27,7 @@ const STAGES = [
   {
     icon: Globe2,
     title: "Next.js 16",
-    lines: ["Statisch + ISR, kein DB-Hit pro Besuch", "Server Actions mit Zod", "Geometrie 30 KB statt 1,2 MB"],
+    lines: ["Statisch + ISR, kein DB-Hit pro Besuch", "Server Actions mit Zod", "Kartendaten 18 KB statt 250 KB"],
   },
   {
     icon: MonitorSmartphone,

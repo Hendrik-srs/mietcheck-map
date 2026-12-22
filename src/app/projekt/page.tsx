@@ -18,7 +18,7 @@ import { BeforeAfter, MetricBars } from "./metrics";
 export const metadata: Metadata = {
   title: "Das Projekt",
   description:
-    "Wie MietCheck Map gebaut ist: der Weg einer Anfrage vom Adressfeld bis zum Urteil, fünf technische Entscheidungen mit ihren Nachteilen, Messwerte und offene Punkte.",
+    "Wie MietCheck Map gebaut ist: der Weg einer Anfrage vom Adressfeld bis zum Urteil, sechs technische Entscheidungen mit ihren Nachteilen, Messwerte und offene Punkte.",
   alternates: { canonical: "/projekt" },
 };
 
@@ -174,10 +174,20 @@ export default async function ProjektPage() {
           <Reveal className="max-w-2xl">
             <p className="eyebrow">Entscheidungen</p>
             <h2 className="font-display mt-4 text-5xl text-balance sm:text-6xl">
-              Fünf Probleme und was sie gekostet haben.
+              Sechs Probleme und was sie gekostet haben.
             </h2>
           </Reveal>
           <div className="mt-6 divide-y divide-border">
+            <Decision
+              title="Ein Tippfehler zieht um"
+              price="Wer eine Adresse tippt, die es mehrmals gibt, muss die Postleitzahl ergänzen."
+            >
+              „Sonnenalle 100“ landete bei Hausnummer 255: Eine Adresssuche liefert immer ihren
+              besten Tipp, auch wenn er falsch ist. Jetzt müssen Straße und Hausnummer wirklich
+              passen, sonst fragt der Check nach. Mit Postleitzahl braucht er den fremden Dienst gar
+              nicht mehr: Die amtliche Liste mit über 400.000 Berliner Adressen liegt für die
+              Wohnlage ohnehin schon in der eigenen Datenbank.
+            </Decision>
             <Decision
               title="Zwei Städte rechnen verschieden"
               price="Eine neue Stadt braucht Code, nicht nur Daten."
@@ -281,7 +291,7 @@ export default async function ProjektPage() {
             <List
               items={[
                 "Adresse, Fläche und Miete werden für die Antwort gebraucht und nicht gespeichert. Wer freiwillig beiträgt, hinterlässt Bezirk, Fläche, Miete und Baualter, aber keine Adresse.",
-                "Die Adresssuche läuft über unseren Server. Der Adressdienst Photon sieht die Suche, nicht den Menschen dahinter.",
+                "Die Adresssuche läuft über unseren Server. Der Adressdienst Photon sieht die Suche, nicht den Menschen dahinter. Berliner Adressen mit Postleitzahl schlagen wir beim Prüfen selbst nach.",
                 "Auf der Karte lädt der Browser Straßen und Beschriftungen direkt von OpenFreeMap, das dabei wie jeder Webserver die IP-Adresse sieht.",
                 "Kein Tracking, keine Cookies. Nur die Wahl zwischen Hell und Dunkel merkt sich der Browser.",
               ]}

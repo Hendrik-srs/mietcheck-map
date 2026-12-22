@@ -101,7 +101,7 @@ async function main() {
   console.log(`Upserting source '${SOURCE.id}' ...`);
   const { error: srcErr } = await supabase
     .from("data_sources")
-    .upsert(SOURCE, { onConflict: "id" });
+    .upsert({ ...SOURCE, fetched_at: new Date().toISOString() }, { onConflict: "id" });
   if (srcErr) throw srcErr;
 
   let totalRows = 0;

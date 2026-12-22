@@ -346,8 +346,17 @@ async function main() {
   );
   console.log(`Wrote ${FACTS_PATH}`);
 
-  const { error } = await db.from("data_sources").upsert(SOURCES, { onConflict: "id" });
-  if (error) throw error;
+  // The Mietspiegel is registered here but not read by this script, so its
+  // date stays what it was.
+  const fetched_at = new Date().toISOString();
+  const [read, registered] = [
+    SOURCES.filter((s) => s.source_type !== "mietspiegel").map((s) => ({ ...s, fetched_at })),
+    SOURCES.filter((s) => s.source_type === "mietspiegel"),
+  ];
+  for (const rows of [read, registered]) {
+    const { error } = await db.from("data_sources").upsert(rows, { onConflict: "id" });
+    if (error) throw error;
+  }
 
   await rpc(db, "upsert_city", {
     p_id: CITY_ID,

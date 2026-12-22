@@ -72,10 +72,8 @@ Ziel, geplante Umsetzung, ggf. Abhängigkeiten.
   über Service-Role-RPC `submit_crowdsourced_rent`
 
 **Offene Folgeschritte (nach Volumen):**
-- Verdict-Logik um Mietspiegel-Werte erweitern, sobald 2.2b läuft
 - Approved-Submissions in Karte/Verdict einfließen lassen (z.B. Median-Tooltip
   ergänzen sobald n ≥ x pro Bezirk erreicht ist)
-- Optional: Ergebnis-PDF-Export, Share-fähiges OG-Image (`next/og`)
 - Optional später: Admin-UI für Moderation statt Supabase-Studio
 
 ---

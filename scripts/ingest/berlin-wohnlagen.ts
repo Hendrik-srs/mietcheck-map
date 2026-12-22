@@ -240,6 +240,13 @@ async function main() {
     pageFc = await fetchPage(startIndex);
   }
 
+  // Stamped last: the date on /quellen means "completely read", not "tried".
+  const { error: stampErr } = await supabase
+    .from("data_sources")
+    .update({ fetched_at: new Date().toISOString() })
+    .eq("id", SOURCE.id);
+  if (stampErr) throw stampErr;
+
   console.log(
     `\nDone. ${totalIngested} addresses upserted across ${pages} page(s); ${totalSkipped} skipped.`,
   );

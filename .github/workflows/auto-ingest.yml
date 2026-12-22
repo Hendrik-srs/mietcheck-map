@@ -128,8 +128,8 @@ jobs:
         run: node scripts/drift-check.mjs
 
       # Runs even when a probe broke: another one may still have found news.
-      - name: Open issue
-        if: always() && (failure() || steps.probe.outputs.drift == 'true')
+      - name: Update issues
+        if: always() && steps.probe.outcome != 'skipped'
         uses: actions/github-script@v9
         env:
           NOTES: ${{ steps.probe.outputs.notes }}
@@ -140,23 +140,34 @@ jobs:
             const { data: open } = await github.rest.issues.listForRepo({
               owner, repo, state: 'open', labels: 'data-drift',
             });
-            // One open issue at a time; the daily run would otherwise pile up.
-            if (open.length > 0) {
-              core.info(`Issue #${open[0].number} is still open.`);
-              return;
-            }
             const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
-            const broken = process.env.BROKEN === 'true';
-            await github.rest.issues.create({
-              owner, repo,
-              title: broken
-                ? 'Prüfung auf neue Datenausgaben ist defekt'
-                : 'Neue Ausgabe einer Datenquelle verfügbar',
-              body: [
-                process.env.NOTES || '',
-                broken
-                  ? `Mindestens eine Quelle war nicht mehr dort zu finden, wo wir sie erwarten: ${runUrl}`
-                  : '',
-              ].filter(Boolean).join('\n\n'),
-              labels: ['auto-ingest', 'data-drift'],
-            });
+            // One open issue per topic, or the daily run would pile them up.
+            // Per topic, because a broken probe must not hide a new edition.
+            const report = async (title, body) => {
+              const existing = open.find((issue) => issue.title === title);
+              if (existing) return core.info(`Issue #${existing.number} is still open.`);
+              await github.rest.issues.create({
+                owner, repo, title, body, labels: ['auto-ingest', 'data-drift'],
+              });
+            };
+
+            const BROKEN_TITLE = 'Prüfung auf neue Datenausgaben ist defekt';
+            if (process.env.BROKEN === 'true') {
+              await report(
+                BROKEN_TITLE,
+                `Mindestens eine Quelle war nicht mehr dort zu finden, wo wir sie erwarten: ${runUrl}`,
+              );
+            } else {
+              const recovered = open.find((issue) => issue.title === BROKEN_TITLE);
+              if (recovered) {
+                const issue_number = recovered.number;
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number,
+                  body: `Alle Quellen sind wieder erreichbar: ${runUrl}`,
+                });
+                await github.rest.issues.update({ owner, repo, issue_number, state: 'closed' });
+              }
+            }
+            if (process.env.NOTES) {
+              await report('Neue Ausgabe einer Datenquelle verfügbar', process.env.NOTES);
+            }

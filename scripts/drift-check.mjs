@@ -21,9 +21,27 @@ import { randomUUID } from "node:crypto";
 const HEADERS = { "User-Agent": "open-data-drift-check/1.0" };
 const TIMEOUT_MS = 30_000;
 
+/** "Too many requests" or a hiccup says nothing about the source: ask again. */
+const RETRY_AFTER_MS = [5_000, 30_000];
+
+async function get(url) {
+  for (const wait of [...RETRY_AFTER_MS, null]) {
+    try {
+      const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (wait == null || (res.status !== 429 && res.status < 500)) return res;
+      await res.body?.cancel();
+    } catch (error) {
+      if (wait == null) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+}
+
 async function exists(url) {
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const res = await get(url);
   await res.body?.cancel();
+  // Only a definite "not there" counts as one.
+  if (res.status === 429 || res.status >= 500) throw new Error(`HTTP ${res.status}`);
   return res.ok;
 }
 
@@ -41,7 +59,7 @@ async function berlinMietspiegelYears() {
   const url = new URL("https://datenregister.berlin.de/api/3/action/package_search");
   url.searchParams.set("q", "Wohnlagen nach Adressen zum Berliner Mietspiegel");
   url.searchParams.set("rows", "100");
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const res = await get(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const body = await res.json();
   return body.result.results.flatMap((d) => {

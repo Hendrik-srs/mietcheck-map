@@ -13,15 +13,18 @@ manually via the Supabase dashboard:
 3. Click **Run**
 4. Verify success in the Output panel
 
-When we ingest data, the next phase will add automated migration tooling.
+Each file opens with a comment that says why the change was needed.
 
-## Migration order
+## Where to start reading
 
-Run in chronological order:
+| File | What it shows |
+|---|---|
+| `0001_initial_schema` | tables, foreign keys, check constraints, row level security |
+| `0008_crowdsourced_rents` | writing only through a function, reading only approved rows |
+| `0012_ortsteile_district_lookup` | point-in-polygon and nearest-neighbour search in one query |
+| `0015_clean_district_slivers` | repairing geometry on write instead of in the map |
+| `0016_crowdsourced_plausibility` | a rule enforced in the database, not only in the form |
 
-1. `20260502_0001_initial_schema.sql` — PostGIS extension, cities, districts,
-   data_sources, rent_data_points, RLS policies
-2. `20260502_0002_grant_privileges.sql` — Postgres GRANTs for anon,
-   authenticated, service_role (required because "auto-expose new tables"
-   is disabled in this project for security; without these grants the
-   PostgREST API returns 403 Forbidden even with RLS public-read policies).
+`0010` created the table for the Mietspiegel 2024. It is no longer used: the
+Mietspiegel now lives in the code (`src/lib/mietspiegel/`), where the worked
+examples from the official brochures run as unit tests.

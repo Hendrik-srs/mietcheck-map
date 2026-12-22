@@ -51,6 +51,11 @@ Quellen. Die erste Fassung riet Adressen, bekam jeden Tag einen 404 und meldete 
 Neues“, während Berlin seinen Mietspiegel ablöste. Jetzt muss jede Prüfung zuerst die
 Ausgabe finden, die schon genutzt wird, und schlägt sonst Alarm.
 
+**Kein Raten bei Adressen.** Eine Adresssuche liefert immer ihren besten Tipp: Ein
+Tippfehler in der Straße machte aus Nummer 100 die 255. Jetzt müssen Straße und Hausnummer
+stimmen, und bei Adressen, die es mehrmals gibt, fragt der Check nach. Mit Postleitzahl
+nutzt er Berlins amtliche Adressliste aus der eigenen Datenbank, ganz ohne fremden Dienst.
+
 **PostGIS, wo es hingehört.** Punkt-in-Polygon für den Bezirk, Nächster-Nachbar-Suche über
 einen GiST-Index für die nächste von über 400.000 klassifizierten Adressen, vereinfachte
 Geometrien für die Karte.
@@ -73,7 +78,7 @@ erreicht keinen Drittanbieter. Adressen werden nicht gespeichert.
 
 ### Qualität
 
-83 Unit-Tests, 47 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
+109 Unit-Tests, 51 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
 und auf dem Handy, Barrierefreiheit jeder Seite nach WCAG 2.1 AA in Hell und Dunkel. Lighthouse auf dem
 Handy-Profil (7. Dezember 2026, Median aus drei Läufen): 100 für Barrierefreiheit, Best
 Practices und SEO auf jeder Seite, Performance 92 bis 99, auf der WebGL-Karte 63, weil

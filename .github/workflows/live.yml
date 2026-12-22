@@ -8,8 +8,11 @@ on:
   deployment_status:
   workflow_dispatch:
 
+# A newer production deployment replaces the run for the older one. Grouped by
+# kind of event, because Vercel also reports previews and intermediate states:
+# those runs do nothing, but would cancel a real one on their way.
 concurrency:
-  group: live-tests
+  group: live-tests-${{ github.event.deployment_status.environment || 'manual' }}-${{ github.event.deployment_status.state || 'manual' }}
   cancel-in-progress: true
 
 permissions:

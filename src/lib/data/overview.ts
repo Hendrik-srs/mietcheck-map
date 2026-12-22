@@ -68,7 +68,7 @@ export interface LandingStats {
   ortsteile: number;
   /**
    * Address points carrying an official Wohnlage classification, rounded
-   * down to full thousands ("400.000+").
+   * down to full ten thousands ("400.000+").
    */
   wohnlagenAddresses: number;
   /** Rows extracted from the official Mietspiegel table. */
@@ -114,8 +114,9 @@ export async function getLandingStats(): Promise<LandingStats> {
     countOf("districts", { city_id: "berlin", level: "ortsteil" }),
     // Counting 400k rows exactly runs into the statement timeout while the
     // monthly ingest rewrites them — and would take the page build down with
-    // it. The planner's estimate is instant, and we only claim thousands.
-    countOf("berlin_wohnlagen", {}, "planned").then((n) => Math.floor(n / 1000) * 1000),
+    // it. The planner's estimate is instant but up to a percent off (it said
+    // 402,893 for 400,505 rows), so only the ten thousands are claimed.
+    countOf("berlin_wohnlagen", {}, "planned").then((n) => Math.floor(n / 10_000) * 10_000),
     countOf("rent_data_points"),
     getAllDataSources().then((list) => list.length),
     (async () => {
