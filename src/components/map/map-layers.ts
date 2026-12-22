@@ -185,10 +185,26 @@ export function districtLayers(isDark: boolean): {
           { "font-scale": 0.86 },
         ],
         "text-font": ["Noto Sans Regular"],
-        "text-size": 12,
-        "text-line-height": 1.25,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 11, 10.5, 13],
+        "text-line-height": 1.2,
+        // Narrow columns: the triple names of Regensburg break after each dash.
+        "text-max-width": 7,
         "text-allow-overlap": false,
-        "text-padding": 4,
+        // At the zoom a city opens with, twelve names barely fit. Rather than
+        // dropping the ones that touch, let them slide a line up, down or to
+        // the side.
+        "text-variable-anchor-offset": [
+          "center", [0, 0],
+          "top", [0, 0],
+          "bottom", [0, 0],
+          "left", [-1.5, 0],
+          "right", [1.5, 0],
+          "top-left", [-1.5, 0],
+          "top-right", [1.5, 0],
+          "bottom-left", [-1.5, 0],
+          "bottom-right", [1.5, 0],
+        ],
+        "text-padding": 1,
       },
       paint: {
         "text-color": "#151a28",

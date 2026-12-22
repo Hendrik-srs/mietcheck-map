@@ -81,6 +81,7 @@ export function RentMap({ poster }: { poster: ReactNode }) {
         <div
           className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-0" : ""}`}
           onTransitionEnd={() => setPosterGone(true)}
+          data-leaving={ready || undefined}
           data-testid="map-poster"
           aria-hidden
         >
