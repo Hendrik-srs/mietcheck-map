@@ -68,6 +68,7 @@ test("ohne WebGL: Hinweis mit Wegen zu den Daten", async ({ page }) => {
   });
   await page.goto("/karte");
   await expect(page.getByText("kann die Karte nicht zeichnen")).toBeVisible();
+  await expect(page.getByText("Was Wohnen kostet")).toBeHidden();
   await page.getByRole("link", { name: "Regensburg" }).click();
   await expect(page).toHaveURL(/\/regensburg$/);
 });

@@ -64,10 +64,10 @@ export function MapPoster({ berlinMean }: { berlinMean: number | null }) {
           strokeWidth={2.5}
         />
       </svg>
-      {/* Above the country on phones, beside it where there is room. Gone as
-          soon as the map takes over: half-faded text is unreadable, and a
-          machine without a graphics card gets stuck halfway for seconds. */}
-      <div className="in-data-leaving:invisible absolute inset-x-0 top-16 px-4 text-center lg:inset-x-auto lg:top-1/2 lg:left-[6%] lg:w-80 lg:-translate-y-1/2 lg:px-0 lg:text-left">
+      {/* Above the country on phones, beside it where there is room. Left out
+          where the picture is only a backdrop: without WebGL a notice sits on
+          top, and a faded headline behind it would just be noise. */}
+      <div className="in-data-backdrop:invisible absolute inset-x-0 top-16 px-4 text-center lg:inset-x-auto lg:top-1/2 lg:left-[6%] lg:w-80 lg:-translate-y-1/2 lg:px-0 lg:text-left">
         <p className="font-display text-3xl text-balance sm:text-4xl lg:text-6xl">
           Was Wohnen kostet, Bezirk für Bezirk.
         </p>

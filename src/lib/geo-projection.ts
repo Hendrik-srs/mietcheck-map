@@ -127,8 +127,8 @@ export function labelAnchor(frame: Frame, geometry: Geometry): [number, number] 
  * Removes MultiPolygon parts below a minimum area.
  *
  * Official boundary data carries surveying slivers — Berlin's Pankow ships
- * as four parts: the real 103 km² district plus fragments of roughly 200,
- * 20 and 4 m². MapLibre labels every part, and when tile simplification
+ * as four parts: the real 103 km² district plus fragments of about 1,600,
+ * 140 and 33 m². MapLibre labels every part, and when tile simplification
  * collapses fragments that small the triangulation of the whole feature
  * fails, so the district loses its fill at some zoom levels.
  *

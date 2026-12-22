@@ -71,7 +71,9 @@ try {
           "--output=json",
           `--output-path=${out}`,
           `--only-categories=${CATEGORIES.join(",")}`,
-          "--chrome-flags=--headless=new --no-sandbox",
+          // Without a GPU, Chrome offers no WebGL unless told to draw it in
+          // software, and the map's page would be judged by its fallback.
+          "--chrome-flags=--headless=new --no-sandbox --enable-unsafe-swiftshader",
         ],
         { stdio: ["ignore", "ignore", "inherit"] },
       );

@@ -3,7 +3,7 @@
 -- =====================================================================
 -- Pankow kommt aus dem amtlichen Datensatz als MultiPolygon mit vier
 -- Teilen: dem echten Bezirk (103 km²) und drei Vermessungs-Artefakten von
--- rund 200 m², 20 m² und 4 m². Alle anderen Bezirke haben genau einen Teil.
+-- rund 1.600 m², 140 m² und 33 m². Alle anderen Bezirke haben genau einen Teil.
 --
 -- Diese Splitter verursachen zwei sichtbare Fehler auf /karte:
 --   1. MapLibre setzt Labels pro Polygon-Teil, nicht pro Feature — Pankow

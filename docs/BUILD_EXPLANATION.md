@@ -412,6 +412,12 @@ durch Bedienen der Live-Seite mit falschen, halben und ungewöhnlichen Eingaben.
 - **Prüfungen, die nichts merkten:** Der Keep-Alive rief nur eine statische Seite auf und
   wäre auch ohne Datenbank grün geblieben, er fragt sie jetzt direkt. Ein offenes Issue
   „Prüfung defekt“ verhinderte Meldungen über neue Ausgaben, es schließt sich jetzt selbst.
+- **Karte ohne WebGL:** Lighthouse meldete auf GitHub 95 statt 100 für `/karte`, lokal immer
+  100. Neueres Chrome bietet ohne Grafikkarte kein WebGL mehr, dort wurde also der
+  Ersatzhinweis bewertet, hinter dem die Überschrift mit 40 % Deckkraft durchschien. Behoben;
+  Lighthouse zeichnet die Karte jetzt per Software und nennt bei Rot die verletzte Regel.
+- **Kartenbeschriftung:** Bei der Startansicht fehlten zwei Berliner und zwei Regensburger
+  Namen, weil sie sich berührten. `text-variable-anchor-offset` lässt sie ausweichen.
 - **„Eingelesen“ auf `/quellen`** zeigte den ersten Import. Die Skripte schreiben das Datum
   jetzt bei jedem Lauf.
 

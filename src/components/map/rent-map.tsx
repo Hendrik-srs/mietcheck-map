@@ -48,7 +48,7 @@ export function RentMap({ poster }: { poster: ReactNode }) {
   if (!webgl) {
     return (
       <>
-        <div className="absolute inset-0 opacity-40" aria-hidden>
+        <div className="absolute inset-0 opacity-40" data-backdrop aria-hidden>
           {poster}
         </div>
         <div className="surface absolute top-1/2 left-1/2 z-10 w-[min(26rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 p-6">
@@ -81,7 +81,6 @@ export function RentMap({ poster }: { poster: ReactNode }) {
         <div
           className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${ready ? "opacity-0" : ""}`}
           onTransitionEnd={() => setPosterGone(true)}
-          data-leaving={ready || undefined}
           data-testid="map-poster"
           aria-hidden
         >
