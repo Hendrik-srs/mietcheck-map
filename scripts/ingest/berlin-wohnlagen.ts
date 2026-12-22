@@ -29,6 +29,8 @@
 
 import { createClient } from "@supabase/supabase-js";
 
+import { withRetry } from "./retry";
+
 const WFS_BASE = "https://gdi.berlin.de/services/wfs/wohnlagenadr2026";
 const TYPE_NAME = "wohnlagenadr2026:wohnlagenadr2026";
 const PAGE_SIZE = 2000;
@@ -149,15 +151,15 @@ function featureToRow(f: WfsFeature): BatchRow | null {
   };
 }
 
-async function fetchPage(startIndex: number): Promise<WfsFeatureCollection> {
-  const url = pageUrl(startIndex);
-  const res = await fetch(url, {
-    headers: { Accept: "application/json" },
+function fetchPage(startIndex: number): Promise<WfsFeatureCollection> {
+  return withRetry(`WFS startIndex=${startIndex}`, async () => {
+    const res = await fetch(pageUrl(startIndex), {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as WfsFeatureCollection;
   });
-  if (!res.ok) {
-    throw new Error(`WFS HTTP ${res.status} at startIndex=${startIndex}`);
-  }
-  return (await res.json()) as WfsFeatureCollection;
 }
 
 async function main() {
@@ -214,15 +216,11 @@ async function main() {
     }
 
     if (rows.length > 0) {
-      const { data, error } = await supabase.rpc(
-        "upsert_berlin_wohnlagen_batch",
-        { p_rows: rows },
-      );
-      if (error) {
-        throw new Error(
-          `Batch upsert failed at startIndex=${startIndex}: ${error.message}`,
-        );
-      }
+      const data = await withRetry(`upsert startIndex=${startIndex}`, async () => {
+        const res = await supabase.rpc("upsert_berlin_wohnlagen_batch", { p_rows: rows });
+        if (res.error) throw new Error(res.error.message);
+        return res.data as unknown;
+      });
       const affected = typeof data === "number" ? data : rows.length;
       totalIngested += affected;
     }

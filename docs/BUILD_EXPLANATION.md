@@ -418,6 +418,11 @@ durch Bedienen der Live-Seite mit falschen, halben und ungewöhnlichen Eingaben.
   Lighthouse zeichnet die Karte jetzt per Software und nennt bei Rot die verletzte Regel.
 - **Kartenbeschriftung:** Bei der Startansicht fehlten zwei Berliner und zwei Regensburger
   Namen, weil sie sich berührten. `text-variable-anchor-offset` lässt sie ausweichen.
+- **Import bricht nicht mehr ab:** Beim Probelauf schloss der WFS auf Seite 149 von 201 einmal
+  die Verbindung, und der ganze Lauf war verloren. `scripts/ingest/retry.ts` wiederholt den
+  einzelnen Schritt, der Workflow notfalls das ganze Skript.
+- **Korrektur an der Quelle:** Derselbe Lauf änderte einen Wert, Reinickendorf 2021 von 9,66 auf
+  8,99 €. Die IBB hatte ihre Datei am 18.12.2026 berichtigt; vorher stand dort der Wert von 2022.
 - **„Eingelesen“ auf `/quellen`** zeigte den ersten Import. Die Skripte schreiben das Datum
   jetzt bei jedem Lauf.
 

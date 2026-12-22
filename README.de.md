@@ -78,7 +78,7 @@ erreicht keinen Drittanbieter. Adressen werden nicht gespeichert.
 
 ### Qualität
 
-109 Unit-Tests, 51 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
+111 Unit-Tests, 51 Browser-Szenarien in Chrome, die meisten davon auch in Firefox, Safari
 und auf dem Handy, Barrierefreiheit jeder Seite nach WCAG 2.1 AA in Hell und Dunkel. Lighthouse auf dem
 Handy-Profil (7. Dezember 2026, Median aus drei Läufen): 100 für Barrierefreiheit, Best
 Practices und SEO auf jeder Seite, Performance 92 bis 99, auf der WebGL-Karte 63, weil

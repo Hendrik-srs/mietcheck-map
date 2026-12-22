@@ -94,7 +94,7 @@ visitor's IP never reaches the geocoder. Addresses are not stored.
 
 | | |
 |---|---|
-| Unit tests | 109 (Vitest): scoring rules, both rent indices, address matching, number input, projections, timeline |
+| Unit tests | 111 (Vitest): scoring rules, both rent indices, address matching, number input, projections, timeline |
 | Browser tests | 51 scenarios in Chrome, most of them also in Firefox, Safari and on phones (Playwright) |
 | Accessibility | every page scanned for WCAG 2.1 AA in light and dark (axe) |
 | Lighthouse (phone) | 100 for accessibility, best practices and SEO on every page; performance 92–99, on the WebGL map 63 |

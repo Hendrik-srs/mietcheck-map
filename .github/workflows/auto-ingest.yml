@@ -75,7 +75,9 @@ jobs:
           fail=0
           for s in berlin-districts berlin-ortsteile berlin-wohnlagen berlin-ibb regensburg; do
             echo "::group::ingest:$s"
-            if npx tsx "scripts/ingest/$s.ts"; then
+            # A second attempt after a minute: sources are briefly unreachable
+            # now and then, and every script may safely run twice.
+            if npx tsx "scripts/ingest/$s.ts" || { sleep 60; npx tsx "scripts/ingest/$s.ts"; }; then
               echo "✓ $s done"
             else
               echo "::error::ingest:$s failed"
