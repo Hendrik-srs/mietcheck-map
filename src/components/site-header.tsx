@@ -11,7 +11,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export function SiteHeader() {
   return (
     <header className="glass sticky print:hidden top-0 z-40 border-b border-border/70">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-1 px-3 min-[360px]:gap-2 min-[360px]:px-4 sm:px-6">
         <Link
           href="/"
           className="group flex shrink-0 items-center gap-2.5 rounded-lg font-semibold tracking-tight"

@@ -34,7 +34,7 @@ export function SiteNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`relative rounded-full px-2 py-1.5 text-[13px] min-[400px]:px-2.5 font-medium whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm ${
+            className={`relative rounded-full px-1.5 py-1.5 text-xs font-medium min-[360px]:px-2 min-[360px]:text-[13px] min-[400px]:px-2.5 whitespace-nowrap transition-colors sm:px-3.5 sm:text-sm ${
               active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
             } ${from}`}
           >

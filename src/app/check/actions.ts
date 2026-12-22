@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 
-import { geocodeAddress } from "@/lib/address-search";
+import { locateAddress } from "@/lib/address-search";
 import { CITIES, inBounds, isCityId, type CityId } from "@/lib/cities";
 import {
   assessFairness,
@@ -289,17 +289,38 @@ export async function runFairnessCheck(
   const picked = coordinatesFromForm(formData, cityId);
   let place = picked ? { ...picked, displayName: address } : null;
   if (!place) {
+    // Berlin's official address list answers without the search service, but
+    // only with a postcode. Worth a hint where one could still help.
+    const addPostcode = cityId === "berlin" && !/\b\d{5}\b/.test(address);
+    let located;
     try {
-      place = await geocodeAddress(address, cityId);
+      located = await locateAddress(address, cityId);
     } catch (e) {
       console.error("[check] geocoding error", e);
-      return fail({ _form: "Die Adresssuche ist gerade nicht erreichbar. Bitte später erneut versuchen." });
+      return fail({
+        address: addPostcode
+          ? "Die Adresssuche ist gerade nicht erreichbar. Mit Postleitzahl klappt es trotzdem, zum Beispiel „Sonnenallee 100, 12045“."
+          : "Die Adresssuche ist gerade nicht erreichbar. Bitte später erneut versuchen.",
+      });
     }
-  }
-  if (!place) {
-    return fail({
-      address: `Adresse in ${city.name} nicht gefunden. Bitte Straße und Hausnummer prüfen.`,
-    });
+    if (located.kind === "no-number") {
+      return fail({
+        address: `Bitte die Hausnummer ergänzen, zum Beispiel „${city.demo.address.split(",")[0]}“.`,
+      });
+    }
+    if (located.kind === "ambiguous") {
+      return fail({
+        address: `Diese Adresse gibt es in ${city.name} mehrmals (${located.postcodes.join(", ")}). Bitte die Postleitzahl ergänzen.`,
+      });
+    }
+    if (located.kind === "not-found") {
+      return fail({
+        address: `Adresse in ${city.name} nicht gefunden. Bitte Straße und Hausnummer prüfen${
+          addPostcode ? " oder die Postleitzahl ergänzen" : ""
+        }.`,
+      });
+    }
+    place = located;
   }
 
   let district: DistrictRentLookup | null;

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Loader2, Sparkles } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
@@ -214,8 +214,18 @@ function FormFields({
     sizeNum > 5 && rentNum > 50 && Number.isFinite(rentNum / sizeNum) ? rentNum / sizeNum : null;
   const vsMarket = preview != null && market ? ((preview - market.value) / market.value) * 100 : null;
 
+  // The button sits at the bottom, the fields above it: without this, a
+  // rejected form looks on a phone as if nothing had happened.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (state.status !== "error" || !showErrors) return;
+    const field = formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]");
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [state, showErrors]);
+
   return (
-    <form action={formAction} className="grid gap-6 px-5 py-6 sm:px-7 sm:py-7">
+    <form ref={formRef} action={formAction} className="grid gap-6 px-5 py-6 sm:px-7 sm:py-7">
       <input type="hidden" name="stadt" value={cityId} />
       <div className="grid gap-2">
         <Label htmlFor="address">Adresse in {city.name}</Label>
@@ -226,7 +236,7 @@ function FormFields({
           invalid={Boolean(e.address)}
         />
         {e.address ? (
-          <p className="text-sm text-destructive">{e.address}</p>
+          <p id="address-error" className="text-sm text-destructive">{e.address}</p>
         ) : (
           <p className="text-xs text-muted-foreground">
             Tippen und aus den Vorschlägen wählen. Die Adresse wird nur für den
@@ -251,13 +261,16 @@ function FormFields({
               value={size}
               onChange={(event) => setSize(event.target.value)}
               aria-invalid={Boolean(e.sizeSqm) || undefined}
+              aria-describedby={e.sizeSqm ? "sizeSqm-error" : undefined}
               className="h-11 rounded-xl pr-11 text-[15px] tabular-nums"
             />
             <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-muted-foreground">
               m²
             </span>
           </div>
-          {e.sizeSqm && <p className="text-sm text-destructive">{e.sizeSqm}</p>}
+          {e.sizeSqm && (
+            <p id="sizeSqm-error" className="text-sm text-destructive">{e.sizeSqm}</p>
+          )}
         </div>
         <div className="grid gap-2">
           <Label htmlFor="monthlyRent">Kaltmiete pro Monat</Label>
@@ -274,13 +287,16 @@ function FormFields({
               value={rent}
               onChange={(event) => setRent(event.target.value)}
               aria-invalid={Boolean(e.monthlyRent) || undefined}
+              aria-describedby={e.monthlyRent ? "monthlyRent-error" : undefined}
               className="h-11 rounded-xl pr-9 text-[15px] tabular-nums"
             />
             <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-sm text-muted-foreground">
               €
             </span>
           </div>
-          {e.monthlyRent && <p className="text-sm text-destructive">{e.monthlyRent}</p>}
+          {e.monthlyRent && (
+            <p id="monthlyRent-error" className="text-sm text-destructive">{e.monthlyRent}</p>
+          )}
         </div>
       </div>
 
@@ -329,10 +345,11 @@ function FormFields({
           placeholder={city.demo.buildingYear}
           defaultValue={v.buildingYear}
           aria-invalid={Boolean(e.buildingYear) || undefined}
+          aria-describedby={e.buildingYear ? "buildingYear-error" : undefined}
           className="h-11 rounded-xl text-[15px] tabular-nums"
         />
         {e.buildingYear ? (
-          <p className="text-sm text-destructive">{e.buildingYear}</p>
+          <p id="buildingYear-error" className="text-sm text-destructive">{e.buildingYear}</p>
         ) : (
           <p className="text-xs text-muted-foreground">
             Damit vergleichen wir mit dem {city.adjective} {city.mietspiegel.short}, der
@@ -354,6 +371,8 @@ function FormFields({
             id="share"
             name="share"
             defaultChecked={v.share}
+            aria-invalid={Boolean(e.share) || undefined}
+            aria-describedby={e.share ? "share-error" : undefined}
             className="mt-0.5 size-4 shrink-0 rounded border-input accent-[var(--ember)]"
           />
           <span>
@@ -366,12 +385,14 @@ function FormFields({
           </span>
         </label>
         {e.share && (
-          <p className="mt-3 border-t border-destructive/20 pt-3 text-sm text-destructive">{e.share}</p>
+          <p id="share-error" className="mt-3 border-t border-destructive/20 pt-3 text-sm text-destructive">
+            {e.share}
+          </p>
         )}
       </div>
 
       {e._form && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {e._form}
         </div>
       )}

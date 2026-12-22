@@ -92,6 +92,18 @@ test("alle Städte sind auch auf schmalen Handys direkt erreichbar", async ({ pa
   }
 });
 
+test("nichts ragt heraus auf 320 Pixel Breite", async ({ page }) => {
+  // The narrowest phones, and any laptop zoomed to 400 % (WCAG 1.4.10).
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const path of PAGES) {
+    await page.goto(path);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});
+
 test("unbekannte Adresse zeigt die 404-Seite mit Auswegen", async ({ page }) => {
   const response = await page.goto("/gibt-es-nicht");
   expect(response?.status()).toBe(404);

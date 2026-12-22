@@ -53,6 +53,7 @@ export function AddressInput({
    * "skip next" flag, which StrictMode's double effect run would consume.
    */
   const pickedLabel = useRef<string | null>(defaultPicked ? defaultValue : null);
+  const inputRef = useEarlyInput<HTMLInputElement>(value, setValue);
 
   useEffect(() => {
     if (value === pickedLabel.current) return;
@@ -76,7 +77,9 @@ export function AddressInput({
         const body = (await response.json()) as { suggestions: AddressSuggestion[] };
         setSuggestions(body.suggestions ?? []);
         setActiveIndex(-1);
-        setOpen(true);
+        // An answer can arrive after the visitor has moved on to the next
+        // field; opening the list then would cover what they are typing.
+        if (document.activeElement === inputRef.current) setOpen(true);
       } catch {
         // Aborted or offline — the field still works as a plain text input.
       } finally {
@@ -88,9 +91,10 @@ export function AddressInput({
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [value, city]);
+  }, [value, city, inputRef]);
 
-  // Close when focus or a click leaves the field entirely.
+  // A tap on empty space doesn't take the focus away on every phone, so
+  // onBlur alone would leave the list open there.
   useEffect(() => {
     const onPointerDown = (event: MouseEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) setOpen(false);
@@ -98,8 +102,6 @@ export function AddressInput({
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, []);
-
-  const inputRef = useEarlyInput<HTMLInputElement>(value, setValue);
 
   const choose = (suggestion: AddressSuggestion) => {
     if (suggestion.kind === "street") {
@@ -175,9 +177,14 @@ export function AddressInput({
           }}
           onKeyDown={onKeyDown}
           onFocus={() => {
-            if (suggestions.length > 0) setOpen(true);
+            // After a rejected form the focus returns here; the list would
+            // cover the message that says why.
+            if (suggestions.length > 0 && !invalid) setOpen(true);
           }}
+          // Picking an entry keeps the focus here (see onMouseDown below).
+          onBlur={() => setOpen(false)}
           aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? "address-error" : undefined}
           className="h-11 rounded-xl pr-9 pl-10 text-[15px]"
         />
         <MapPin
